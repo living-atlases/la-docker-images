@@ -36,6 +36,7 @@ pipeline {
                     // in seconds rather than after hours of building.
                     sh './scripts/test-dockerfile-generation.py'
                     sh 'python3 scripts/test_build_logic.py'
+                    sh './scripts/test-check-java-cve.sh'
                 }
             }
         }

@@ -199,6 +199,17 @@ else
     failed_tests+=("java-opts-runtime")
   fi
 
+  # Java4Shell (CVE-2026-114938): the JDK the image ships, whether it comes
+  # from the Temurin base or is bundled, must be patched or mitigated in the
+  # image environment. Exit 2 (no sh in the image) is not a failure here.
+  java_cve_rc=0
+  "$SCRIPT_DIR/check-java-cve.sh" "$FULL_IMAGE" || java_cve_rc=$?
+  if [ "$java_cve_rc" = 1 ]; then
+    failed_tests+=("java4shell")
+  else
+    test_count=$((test_count + 1))
+  fi
+
   # Structural tests, if the vendored binary is there.
   if [ -x "$REPO_ROOT/container-structure-test" ]; then
     CST_CONFIG="$COMMON_TEST_FILE"
