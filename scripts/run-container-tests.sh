@@ -210,6 +210,17 @@ else
     test_count=$((test_count + 1))
   fi
 
+  # nginx HTTP/2 and HTTP/3 RCEs (CVE-2026-123633, CVE-2026-123007,
+  # CVE-2026-121810): an image with nginx must ship 1.30.7+ or 1.31.9+.
+  # Exit 2 (no sh in the image) is not a failure here.
+  nginx_cve_rc=0
+  "$SCRIPT_DIR/check-nginx-cve.sh" "$FULL_IMAGE" || nginx_cve_rc=$?
+  if [ "$nginx_cve_rc" = 1 ]; then
+    failed_tests+=("nginx-h2-cve")
+  else
+    test_count=$((test_count + 1))
+  fi
+
   # Structural tests, if the vendored binary is there.
   if [ -x "$REPO_ROOT/container-structure-test" ]; then
     CST_CONFIG="$COMMON_TEST_FILE"
