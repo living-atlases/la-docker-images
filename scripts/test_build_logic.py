@@ -482,6 +482,43 @@ class RuntimeSecurityUpgradeTest(unittest.TestCase):
         self.assertTrue((self.ROOT / "templates/scripts/security-upgrade.sh").is_file())
 
 
+class BuilderJava4ShellTest(unittest.TestCase):
+    """The builders' JVM runs every mvn/gradle build: it must not be Java4Shell-prone.
+
+    CVE-2026-114938 (fixed 17.0.21.1 / 21.0.13.1 on 2026-11-17). Docker Hub only
+    rebuilds the maintained lines: maven:3.9-eclipse-temurin-17 stayed on
+    17.0.20.1 (built 2026-09-25) while 3.10 got 17.0.21.1 on 2026-11-23, and
+    gradle:7-jdk17-jammy stayed on 17.0.20.1 while 8 got the fix. On the Jenkins
+    host (AVX-512) a 10-hour la-pipelines build ran the vulnerable JVM.
+    """
+
+    ROOT = pathlib.Path(__file__).resolve().parent.parent
+    FROZEN_MAVEN_LINES = ("3.9",)
+
+    def _source(self):
+        return (self.ROOT / "build.py").read_text()
+
+    def test_maven_builder_uses_a_maintained_line(self):
+        dockerfile = (self.ROOT / "builders/maven/Dockerfile").read_text()
+        default = re.search(r"(?m)^ARG MAVEN_VERSION=(\S+)", dockerfile).group(1)
+        self.assertNotIn(default, self.FROZEN_MAVEN_LINES)
+        constant = re.search(r'(?m)^MAVEN_BUILDER_VERSION = "([^"]+)"', self._source())
+        self.assertIsNotNone(constant, "build.py must name the maven line once, as MAVEN_BUILDER_VERSION")
+        self.assertEqual(constant.group(1), default, "build.py and builders/maven/Dockerfile disagree")
+
+    def test_pull_and_build_use_the_same_base(self):
+        # --pull used to fetch maven:3.9 and gradle:7 whatever the builder then built.
+        source = self._source()
+        self.assertNotRegex(source, r'f"maven:3\.\d+-eclipse-temurin')
+        self.assertNotRegex(source, r'f"gradle:\d+-jdk')
+        self.assertIn('f"MAVEN_VERSION={MAVEN_BUILDER_VERSION}"', source)
+
+    def test_gradle_builder_is_mitigated(self):
+        # Gradle 7 is the only line the JDK 17 Grails builds accept, and it is frozen.
+        dockerfile = (self.ROOT / "builders/gradle/Dockerfile").read_text()
+        self.assertRegex(dockerfile, r"(?m)^ENV JAVA_TOOL_OPTIONS=.*-XX:-UseBASE64Intrinsics")
+
+
 class ReleaseVersionSortTest(unittest.TestCase):
     def test_ecodata_5_14_is_newer_than_5_9_2(self):
         # The real tail of ecodata's metadata, plus the entries that used to send

@@ -126,6 +126,10 @@ DEFAULT_REGISTRY = "livingatlases"
 DEFAULT_DEPENDENCIES_URL = "https://raw.githubusercontent.com/living-atlases/la-toolkit-backend/master/assets/dependencies.yaml"
 # Defaults if not found in dependencies
 DEFAULT_JAVA_VERSION = "11"
+# Maven line of builders/maven (its ARG MAVEN_VERSION default must match).
+# Docker Hub stops rebuilding a line when the next one ships: 3.9 stayed on
+# Temurin 17.0.20.1, vulnerable to Java4Shell (CVE-2026-114938).
+MAVEN_BUILDER_VERSION = "3.10"
 BUILD_DIR_BASE = os.path.join(SCRIPT_DIR, "build")
 # Written at the end of a run, read by the Jenkinsfile's Image Tests stage:
 # one "service<TAB>version<TAB>java_version" line per image this run built.
@@ -163,15 +167,17 @@ def ensure_builders(
     except subprocess.CalledProcessError:
         pass  # Not found or forced
 
+    gradle_version = "8" if str(java_version) == "21" else "7"
+
     # If using pull, we pull the EXTERNAL BASE image of the builder
     if pull:
         base_image = ""
         if tool == "gradle":
             # From builders/gradle/Dockerfile: gradle:${GRADLE_VERSION}-jdk${JDK_VERSION}-jammy
-            base_image = f"gradle:7-jdk{java_version}-jammy"
+            base_image = "gradle:{}-jdk{}-jammy".format(gradle_version, java_version)
         elif tool == "maven":
             # From builders/maven/Dockerfile: maven:${MAVEN_VERSION}-eclipse-temurin-${JDK_VERSION}
-            base_image = f"maven:3.9-eclipse-temurin-{java_version}"
+            base_image = "maven:{}-eclipse-temurin-{}".format(MAVEN_BUILDER_VERSION, java_version)
 
         if base_image:
             if dry_run:
@@ -216,8 +222,9 @@ def ensure_builders(
 
     # Specific versions for builders if needed
     if tool == "gradle":
-        gradle_version = "8" if str(java_version) == "21" else "7"
         cmd.extend(["--build-arg", f"GRADLE_VERSION={gradle_version}"])
+    elif tool == "maven":
+        cmd.extend(["--build-arg", f"MAVEN_VERSION={MAVEN_BUILDER_VERSION}"])
 
     try:
         subprocess.check_call(cmd, cwd=builder_path)

@@ -31,6 +31,13 @@ RUN mkdir -p /opt/opentelemetry-agent && \
   curl -fL https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.21.0/opentelemetry-javaagent.jar \
   -o /opt/opentelemetry-agent/opentelemetry-javaagent.jar
 
+# Java4Shell (CVE-2026-114938): gradle:7-jdk17-jammy is no longer rebuilt and
+# stayed on Temurin 17.0.20.1, and Gradle 7 is the line the JDK 17 Grails builds
+# need. Turn off the vulnerable AVX-512 Base64 intrinsic for every JVM the
+# builder starts (gradle, its daemon, workers). Only the builder stages see it:
+# runtime images start from eclipse-temurin, which is patched.
+ENV JAVA_TOOL_OPTIONS=-XX:-UseBASE64Intrinsics
+
 # Working directory for builds
 WORKDIR /build
 

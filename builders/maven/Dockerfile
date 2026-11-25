@@ -4,11 +4,12 @@
 # Uses Eclipse Temurin (generic, cloud-agnostic)
 
 ARG BUILDPLATFORM=linux/amd64
-ARG MAVEN_VERSION=3.9
+ARG MAVEN_VERSION=3.10
 ARG JDK_VERSION=11
 
 # Use Maven with Eclipse Temurin JDK
-# Available tags: maven:3.9-eclipse-temurin-11, maven:3.9-eclipse-temurin-17, maven:3.9-eclipse-temurin-21
+# Available tags: maven:3.10-eclipse-temurin-11, -17, -21. build.py passes MAVEN_BUILDER_VERSION;
+# 3.9 is no longer rebuilt and stayed on Temurin 17.0.20.1 (Java4Shell, CVE-2026-114938).
 FROM --platform=${BUILDPLATFORM} maven:${MAVEN_VERSION}-eclipse-temurin-${JDK_VERSION}
 
 # Install common build tools
