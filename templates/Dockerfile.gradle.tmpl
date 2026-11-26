@@ -72,6 +72,9 @@ RUN EXTENSION=${EXTENSION} BUILD_METHOD=url /usr/local/bin/download-artifact.sh
 # ============================================
 # Stage 4: Build from Repository Branch
 # ============================================
+# A build can leave several archives in build/libs (biocache-service 3.x: a plain
+# app.war and the bootable -exec.war). With a classifier, that one is the artifact,
+# as in the nexus method; without one, the first non -plain archive.
 FROM base-builder AS builder-repo-branch
 
 ARG REPO=${REPO}
@@ -104,11 +107,13 @@ RUN --mount=type=cache,target=/root/.gradle \
     PROJECT_PATH=$(echo "${BUILD_DIR}" | sed 's/\//:/g') && \
     echo "🔨 Building project :${PROJECT_PATH} from root..." && \
     ./gradlew ":${PROJECT_PATH}:clean" ":${PROJECT_PATH}:assemble" -x test --no-daemon --max-workers=1 --init-script /opt/gradle-init/grails-repo-filter.gradle && \
+    { [ -n "${CLASSIFIER}" ] && PICKED=$(find "${BUILD_DIR}/build/libs/" -maxdepth 1 -name "*-${CLASSIFIER}.${EXTENSION}" | head -n 1) && [ -n "${PICKED}" ] && mv "${PICKED}" /build/artifact.${EXTENSION}; } || \
     find "${BUILD_DIR}/build/libs/" -maxdepth 1 -name "*.${EXTENSION}" ! -name "*-plain.${EXTENSION}" -exec mv {} /build/artifact.${EXTENSION} \; || \
     find "${BUILD_DIR}/build/libs/" -maxdepth 1 -name "*.jar" -exec mv {} /build/artifact.${EXTENSION} \; ; \
     else \
     echo "🔨 Building from root..." && \
     ./gradlew clean assemble -x test --no-daemon --max-workers=1 --init-script /opt/gradle-init/grails-repo-filter.gradle && \
+    { [ -n "${CLASSIFIER}" ] && PICKED=$(find "build/libs/" -maxdepth 1 -name "*-${CLASSIFIER}.${EXTENSION}" | head -n 1) && [ -n "${PICKED}" ] && mv "${PICKED}" /build/artifact.${EXTENSION}; } || \
     find "build/libs/" -maxdepth 1 -name "*.${EXTENSION}" ! -name "*-plain.${EXTENSION}" -exec mv {} /build/artifact.${EXTENSION} \; || \
     find "build/libs/" -maxdepth 1 -name "*.jar" -exec mv {} /build/artifact.${EXTENSION} \; ; \
     fi
@@ -151,11 +156,13 @@ RUN --mount=type=cache,target=/root/.gradle \
     PROJECT_PATH=$(echo "${BUILD_DIR}" | sed 's/\//:/g') && \
     echo "🔨 Building project :${PROJECT_PATH} from root..." && \
     ./gradlew ":${PROJECT_PATH}:clean" ":${PROJECT_PATH}:assemble" -x test --no-daemon --max-workers=1 --init-script /opt/gradle-init/grails-repo-filter.gradle && \
+    { [ -n "${CLASSIFIER}" ] && PICKED=$(find "${BUILD_DIR}/build/libs/" -maxdepth 1 -name "*-${CLASSIFIER}.${EXTENSION}" | head -n 1) && [ -n "${PICKED}" ] && mv "${PICKED}" /build/artifact.${EXTENSION}; } || \
     find "${BUILD_DIR}/build/libs/" -maxdepth 1 -name "*.${EXTENSION}" ! -name "*-plain.${EXTENSION}" -exec mv {} /build/artifact.${EXTENSION} \; || \
     find "${BUILD_DIR}/build/libs/" -maxdepth 1 -name "*.jar" -exec mv {} /build/artifact.${EXTENSION} \; ; \
     else \
     echo "🔨 Building from root..." && \
     ./gradlew clean assemble -x test --no-daemon --max-workers=1 --init-script /opt/gradle-init/grails-repo-filter.gradle && \
+    { [ -n "${CLASSIFIER}" ] && PICKED=$(find "build/libs/" -maxdepth 1 -name "*-${CLASSIFIER}.${EXTENSION}" | head -n 1) && [ -n "${PICKED}" ] && mv "${PICKED}" /build/artifact.${EXTENSION}; } || \
     find "build/libs/" -maxdepth 1 -name "*.${EXTENSION}" ! -name "*-plain.${EXTENSION}" -exec mv {} /build/artifact.${EXTENSION} \; || \
     find "build/libs/" -maxdepth 1 -name "*.jar" -exec mv {} /build/artifact.${EXTENSION} \; ; \
     fi

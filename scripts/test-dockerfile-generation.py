@@ -165,6 +165,47 @@ for path in service_dockerfiles:
             f"fails the build on a cold /root/.m2",
         )
 
+# ── Which archive a git build keeps ─────────────────────────────────────────
+# biocache-service 3.x leaves biocache-service-3.9.0.war (no embedded server, not
+# named -plain) next to biocache-service-3.9.0-exec.war. The git builders took
+# whichever find listed last, and the image failed its Main-Class check. With a
+# classifier the -<classifier> archive must win, as in the nexus method.
+import subprocess
+import tempfile
+
+
+def pick_artifact(classifier, files):
+    with open(os.path.join(REPO_ROOT, "templates", "Dockerfile.gradle.tmpl")) as handle:
+        rendered = Template(handle.read()).safe_substitute({"EXTENSION": "war", "CLASSIFIER": classifier})
+    stage = rendered.split("AS builder-repo-branch", 1)[1].split("\nFROM ", 1)[0]
+    joined = re.sub(r"\\\n\s*", " ", stage)
+    root_build = re.split(r";\s*fi\b", joined.split("Building from root...", 1)[1], maxsplit=1)[0]
+    pick = root_build.split("--init-script /opt/gradle-init/grails-repo-filter.gradle &&", 1)[1]
+    with tempfile.TemporaryDirectory() as tmp:
+        os.makedirs(os.path.join(tmp, "build", "libs"))
+        for name in files:
+            with open(os.path.join(tmp, "build", "libs", name), "w") as handle:
+                handle.write(name)
+        script = pick.replace("/build/artifact.", f"{tmp}/artifact.").strip()
+        subprocess.run(["bash", "-o", "pipefail", "-c", script], cwd=tmp, check=False)
+        artifact = os.path.join(tmp, "artifact.war")
+        return open(artifact).read() if os.path.exists(artifact) else None
+
+
+two_wars = ["biocache-service-3.9.0.war", "biocache-service-3.9.0-exec.war"]
+check(
+    pick_artifact("exec", two_wars) == "biocache-service-3.9.0-exec.war",
+    "Dockerfile.gradle.tmpl: with CLASSIFIER=exec a git build must keep the -exec.war",
+)
+check(
+    pick_artifact("", ["collectory-3.2.0.war", "collectory-3.2.0-plain.war"]) == "collectory-3.2.0.war",
+    "Dockerfile.gradle.tmpl: without a classifier a git build must keep the non -plain war",
+)
+check(
+    pick_artifact("exec", ["apikey-1.3.war"]) == "apikey-1.3.war",
+    "Dockerfile.gradle.tmpl: a classifier with no matching archive must fall back to the war",
+)
+
 # ── Derived images ───────────────────────────────────────────────────────────
 # Upstream image + the distro's updates. The whole point is that the update and CA steps run
 # as root and the base's user is put back after them; a derived image that ends as root, or
