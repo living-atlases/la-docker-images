@@ -36,7 +36,13 @@ RUN mkdir -p /opt/opentelemetry-agent && \
 # need. Turn off the vulnerable AVX-512 Base64 intrinsic for every JVM the
 # builder starts (gradle, its daemon, workers). Only the builder stages see it:
 # runtime images start from eclipse-temurin, which is patched.
-ENV JAVA_TOOL_OPTIONS=-XX:-UseBASE64Intrinsics
+# JDK_JAVA_OPTIONS, not JAVA_TOOL_OPTIONS: this file also builds
+# gradle-builder:jdk8 (pdfgen), and JDK 8 has no such flag, so with
+# JAVA_TOOL_OPTIONS no JVM started there (build #351), and it ignores
+# IgnoreUnrecognizedVMOptions from that variable. JDK 8 does not read
+# JDK_JAVA_OPTIONS; the 9+ launcher does, and gradle starts its daemon and
+# workers through it.
+ENV JDK_JAVA_OPTIONS=-XX:-UseBASE64Intrinsics
 
 # Working directory for builds
 WORKDIR /build

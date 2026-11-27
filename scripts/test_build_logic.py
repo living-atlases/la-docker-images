@@ -516,7 +516,15 @@ class BuilderJava4ShellTest(unittest.TestCase):
     def test_gradle_builder_is_mitigated(self):
         # Gradle 7 is the only line the JDK 17 Grails builds accept, and it is frozen.
         dockerfile = (self.ROOT / "builders/gradle/Dockerfile").read_text()
-        self.assertRegex(dockerfile, r"(?m)^ENV JAVA_TOOL_OPTIONS=.*-XX:-UseBASE64Intrinsics")
+        self.assertRegex(dockerfile, r"(?m)^ENV JDK_JAVA_OPTIONS=.*-XX:-UseBASE64Intrinsics")
+
+    def test_gradle_mitigation_does_not_break_jdk8(self):
+        # The same builder Dockerfile makes gradle-builder:jdk8 (pdfgen). JDK 8 has
+        # no UseBASE64Intrinsics and reads JAVA_TOOL_OPTIONS (even with
+        # IgnoreUnrecognizedVMOptions in it): no JVM started (build #351).
+        # JDK_JAVA_OPTIONS is read by the 9+ launcher only.
+        dockerfile = (self.ROOT / "builders/gradle/Dockerfile").read_text()
+        self.assertNotRegex(dockerfile, r"(?m)^ENV JAVA_TOOL_OPTIONS=.*UseBASE64Intrinsics")
 
 
 class ReleaseVersionSortTest(unittest.TestCase):
