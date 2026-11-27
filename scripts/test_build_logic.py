@@ -1046,5 +1046,53 @@ class PlanVersionsTest(unittest.TestCase):
 
 
 
+class PipelinesPomDuplicateTest(unittest.TestCase):
+    """The la-pipelines Dockerfile drops the duplicate test-scoped
+    junit-jupiter-api that Maven 3.10 rejects (build #351), until
+    AtlasOfLivingAustralia/pipelines#32 is merged."""
+
+    ROOT = pathlib.Path(__file__).resolve().parent.parent
+    DEP = (
+        "    <dependency>\n"
+        "      <groupId>org.junit.jupiter</groupId>\n"
+        "      <artifactId>junit-jupiter-api</artifactId>\n"
+        "      <version>${junit-jupiter.version}</version>\n"
+        "      <scope>%s</scope>\n"
+        "    </dependency>\n"
+    )
+
+    def _run_step(self, pom_text):
+        import shutil
+        import subprocess
+        import tempfile
+        if not shutil.which("perl"):
+            self.skipTest("perl not installed")
+        dockerfile = (self.ROOT / "services/la-pipelines/Dockerfile").read_text()
+        m = re.search(r"(?ms)^RUN (pom=livingatlas/pipelines/pom\.xml.*?\n  fi)\n", dockerfile)
+        self.assertIsNotNone(m, "POM duplicate step not found in the Dockerfile")
+        script = m.group(1).replace("\\\n", "\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            pom = pathlib.Path(tmp, "livingatlas/pipelines/pom.xml")
+            pom.parent.mkdir(parents=True)
+            pom.write_text(pom_text)
+            res = subprocess.run(["sh", "-c", script], cwd=tmp, capture_output=True, text=True)
+            return res.returncode, pom.read_text()
+
+    def test_drops_the_test_scoped_duplicate(self):
+        pom = "<dependencies>\n%s    <!-- x -->\n%s</dependencies>\n" % (
+            self.DEP % "test", self.DEP % "compile")
+        rc, out = self._run_step(pom)
+        self.assertEqual(rc, 0)
+        self.assertEqual(out.count("<artifactId>junit-jupiter-api</artifactId>"), 1)
+        self.assertIn("<scope>compile</scope>", out)
+        self.assertNotIn("<scope>test</scope>", out)
+
+    def test_noop_once_upstream_is_fixed(self):
+        pom = "<dependencies>\n%s</dependencies>\n" % (self.DEP % "compile")
+        rc, out = self._run_step(pom)
+        self.assertEqual(rc, 0)
+        self.assertEqual(out, pom)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

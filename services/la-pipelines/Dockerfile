@@ -21,6 +21,17 @@ COPY settings.xml /build/settings.xml
 RUN git clone --branch ${BRANCH} ${REPO} . && \
   if [ "${COMMIT}" != "HEAD" ]; then git checkout ${COMMIT}; fi
 
+# Temporary, until AtlasOfLivingAustralia/pipelines#32 is merged:
+# livingatlas/pipelines/pom.xml declares junit-jupiter-api twice (test and
+# compile), and Maven 3.10 stops on a duplicate (build #351). Drop the test one,
+# as the PR does; Maven 3.9 kept the compile one too. Once upstream has the fix
+# there is a single declaration left and this does nothing.
+RUN pom=livingatlas/pipelines/pom.xml && \
+  if [ "$(grep -c '<artifactId>junit-jupiter-api</artifactId>' "$pom")" -gt 1 ]; then \
+    perl -0pi -e 's{\n[ \t]*<dependency>\s*<groupId>org\.junit\.jupiter</groupId>\s*<artifactId>junit-jupiter-api</artifactId>\s*<version>[^<]*</version>\s*<scope>test</scope>\s*</dependency>}{}' "$pom" && \
+    test "$(grep -c '<artifactId>junit-jupiter-api</artifactId>' "$pom")" -eq 1 ; \
+  fi
+
 # -T 10 builds the reactor with 10 threads against one local repository, and
 # the resolver takes an exclusive lock per artifact batch. In build #266 three
 # modules got through after waiting 13:13 each and Pipelines :: Sdks :: Models
