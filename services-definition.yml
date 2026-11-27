@@ -314,8 +314,14 @@ services:
     java_version: none
   geoserver:
     name: geoserver
-    description: kartoza GeoServer with the distro's security updates
+    description: Official OSGeo GeoServer with the distro's security updates
     build_method: derived
-    base_image: kartoza/geoserver:2.28.3
-    version: 2.28.3-brotli
+    # 2.28.6 fixes the CVE-2026-129243 chain (anonymous stored queries with XInclude,
+    # prefixed services, default remember-me key). kartoza has no 2.28.6. Index digest
+    # sha256:d38f2bcae4e64516d49f7d8006384fc46708877a3ec0b386e7fa12fc525bf76c; the war
+    # inside reports 2.28.6, built from the parent of the 2.28.6 release tag.
+    base_image: docker.osgeo.org/geoserver:2.28.6
+    # The official image starts as root and only drops privileges when RUN_UNPRIVILEGED=true.
+    run_user: root
+    version: 2.28.6-brotli
     java_version: none
