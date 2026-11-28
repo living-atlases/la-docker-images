@@ -5,6 +5,9 @@
 # after a compromise). Nothing else changes: same entrypoint, command, user and ports.
 #   base_image   the upstream reference to start from (pinned in services-definition.yml)
 #   run_user     the user the base image runs as, put back after the root-only steps
+#   jdk_image    optional: a Temurin image whose /opt/java/openjdk replaces the base's, for
+#                bases that ship a vulnerable JDK and have no fixed release yet. Before the
+#                CA step, so the distrust also reaches the new cacerts.
 FROM ${BASE_IMAGE}
 
 # Consume build.py's --build-arg values quietly (silences "unused build-arg" warnings)
@@ -15,7 +18,7 @@ ARG BUILD_DIR=.
 ARG COMMIT=HEAD
 
 USER root
-
+${JDK_STEPS}
 # CACHE_BYPASS (a timestamp from build.py) keeps this layer from being reused from cache.
 ARG CACHE_BYPASS=0
 COPY scripts/security-upgrade.sh /usr/local/bin/security-upgrade.sh

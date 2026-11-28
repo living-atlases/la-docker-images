@@ -336,5 +336,8 @@ services:
     base_image: docker.osgeo.org/geoserver:2.28.6
     # The official image starts as root and only drops privileges when RUN_UNPRIVILEGED=true.
     run_user: root
+    # Java4Shell (CVE-2026-114938): 2.28.6 ships Temurin 21.0.12.1 and OSGeo has no rebuild
+    # yet. Same JDK flavour (full JDK, noble) as the base, only the fixed release.
+    jdk_image: eclipse-temurin:21.0.13.1_2-jdk-noble
     version: 2.28.6-brotli
     java_version: none

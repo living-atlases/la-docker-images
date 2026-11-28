@@ -705,6 +705,23 @@ def plan_versions(name, svc_conf, nexus_versions, n, dependencies=None):
     return selection
 
 
+def derived_jdk_steps(config):
+    """Dockerfile lines that swap a derived image's JDK for the one in jdk_image.
+
+    For upstream images that ship a vulnerable JDK with no fixed release yet (GeoServer
+    2.28.6 with Temurin 21.0.12.1, Java4Shell). Empty when jdk_image is not set.
+    """
+    jdk_image = config.get("jdk_image")
+    if not jdk_image:
+        return ""
+    jdk_dir = "/opt/java/openjdk"
+    return (
+        f"# JDK from {jdk_image} instead of the base's (jdk_image in services-definition.yml)\n"
+        f"RUN rm -rf {jdk_dir}\n"
+        f"COPY --from={jdk_image} {jdk_dir} {jdk_dir}\n"
+    )
+
+
 def generate_dockerfile(service_name, config, build_path):
     """Generate Dockerfile from template"""
 
@@ -812,6 +829,7 @@ def generate_dockerfile(service_name, config, build_path):
         "BUILD_METHOD": config.get("build_method", "nexus"),
         "BASE_IMAGE": config.get("base_image", ""),
         "RUN_USER": config.get("run_user", "root"),
+        "JDK_STEPS": derived_jdk_steps(config),
         "SERVICE_USER": config.get("name", service_name)
         if " " not in config.get("name", service_name)
         else service_name,

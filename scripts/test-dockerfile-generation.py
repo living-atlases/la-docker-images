@@ -212,7 +212,7 @@ check(
 # that skips a step, ships what upstream has.
 with open(os.path.join(REPO_ROOT, "templates", "Dockerfile.derived.tmpl")) as handle:
     derived = Template(handle.read()).safe_substitute(
-        {"BASE_IMAGE": "example.org/base:1", "RUN_USER": "1234:0", "SERVICE_NAME": "x", "DESCRIPTION": "d"}
+        {"BASE_IMAGE": "example.org/base:1", "RUN_USER": "1234:0", "SERVICE_NAME": "x", "DESCRIPTION": "d", "JDK_STEPS": ""}
     )
 derived_body = [l for l in derived.splitlines() if l and not l.startswith("#")]
 check(derived_body[0] == "FROM example.org/base:1", "Dockerfile.derived.tmpl: FROM must be the base_image")
@@ -220,6 +220,18 @@ for script in ("security-upgrade.sh", "ca-distrust.sh"):
     check(f"/{script}" in derived, f"Dockerfile.derived.tmpl: must run scripts/{script}")
 check(derived_body[-1] == "USER 1234:0", "Dockerfile.derived.tmpl: the base's user (run_user) must come back last")
 check("${" not in derived.replace("${CACHE_BYPASS}", ""), "Dockerfile.derived.tmpl: an unsubstituted ${...} is left")
+
+# jdk_image: the swapped JDK has to be in place before ca-distrust.sh, or the distrust
+# runs against the old cacerts and the new JDK ships them untouched.
+with open(os.path.join(REPO_ROOT, "templates", "Dockerfile.derived.tmpl")) as handle:
+    derived_jdk = Template(handle.read()).safe_substitute(
+        {"BASE_IMAGE": "b:1", "RUN_USER": "root", "SERVICE_NAME": "x", "DESCRIPTION": "d",
+         "JDK_STEPS": "RUN rm -rf /opt/java/openjdk\nCOPY --from=j:1 /opt/java/openjdk /opt/java/openjdk\n"}
+    )
+check(
+    -1 < derived_jdk.find("COPY --from=j:1") < derived_jdk.find("ca-distrust.sh"),
+    "Dockerfile.derived.tmpl: JDK_STEPS must come before the CA distrust step",
+)
 
 if failures:
     print("Dockerfile template checks FAILED:\n")

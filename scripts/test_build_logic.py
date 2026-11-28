@@ -448,6 +448,47 @@ class DocoptOptionsTest(unittest.TestCase):
                 self.assertIn(f'"{flag}"', source, f"{flag} is documented but never read")
 
 
+class DerivedJdkStepsTest(unittest.TestCase):
+    """jdk_image swaps a derived image's JDK (GeoServer 2.28.6 ships Temurin 21.0.12.1).
+
+    build.py needs yaml and docopt, so the function is lifted out of its source.
+    """
+
+    ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+    def _fn(self):
+        import ast
+
+        tree = ast.parse((self.ROOT / "build.py").read_text())
+        node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "derived_jdk_steps")
+        scope = {}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), "build.py", "exec"), scope)
+        return scope["derived_jdk_steps"]
+
+    def test_no_jdk_image_adds_nothing(self):
+        self.assertEqual(self._fn()({"build_method": "derived"}), "")
+
+    def test_jdk_image_replaces_the_whole_jdk_dir(self):
+        steps = self._fn()({"jdk_image": "eclipse-temurin:21.0.13.1_2-jdk-noble"}).splitlines()
+        body = [l for l in steps if not l.startswith("#")]
+        # rm first: COPY onto the old dir would leave stale files of the vulnerable JDK.
+        self.assertEqual(
+            body,
+            [
+                "RUN rm -rf /opt/java/openjdk",
+                "COPY --from=eclipse-temurin:21.0.13.1_2-jdk-noble /opt/java/openjdk /opt/java/openjdk",
+            ],
+        )
+
+    def test_geoserver_pins_a_fixed_temurin(self):
+        text = (self.ROOT / "services-definition.yml").read_text()
+        # The geoserver entry runs until the next two-space-indented key.
+        block = re.split(r"\n  \S", text.split("\n  geoserver:\n", 1)[1], maxsplit=1)[0]
+        m = re.search(r"^    jdk_image: eclipse-temurin:(21\.0\.(\d+)\.(\d+))_", block, re.M)
+        self.assertIsNotNone(m, "geoserver needs jdk_image while the official image ships 21.0.12.1")
+        self.assertGreaterEqual((int(m.group(2)), int(m.group(3))), (13, 1))
+
+
 class RuntimeSecurityUpgradeTest(unittest.TestCase):
     """Every runtime stage applies pending distro updates and checks brotli.
 
