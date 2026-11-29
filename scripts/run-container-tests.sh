@@ -153,50 +153,57 @@ else
 
   IMAGE_CMD=$(docker inspect -f '{{json .Config.Cmd}}' "$FULL_IMAGE")
 
-  # gh-3: build.py renders the templates through string.Template.safe_substitute,
-  # so a bare ${JAVA_OPTS} in the template CMD is replaced at GENERATION time and
-  # the computed defaults are frozen into the image. The container then ignores
-  # whatever JAVA_OPTS the compose environment sets, which silently disabled every
-  # *_max_memory / *_min_memory override. The CMD has to keep the literal for the
-  # shell to expand at container start.
-  #
-  # This lives here rather than in common-tests/: a commandTest runs its own
-  # command and never touches the image CMD, and metadataTest.cmd matches the CMD
-  # exactly (no regex), which a file shared by every service cannot do.
-  if [[ $IMAGE_CMD == *'${JAVA_OPTS}'* ]]; then
-    echo "✅ PASS: CMD keeps a literal \${JAVA_OPTS} to expand at container start"
-    test_count=$((test_count + 1))
+  # A bare-shell CMD (la-pipelines: ["/bin/bash"]) starts no service and no JVM, so
+  # there is no runtime JAVA_OPTS to check; the image is run by other commands.
+  if "$SCRIPT_DIR/is-shell-cmd.sh" "$IMAGE_CMD"; then
+    echo "ℹ️  INFO: CMD is a bare shell ($IMAGE_CMD): no service JVM, skipping the JAVA_OPTS checks"
   else
-    echo "❌ FAIL: CMD has no \${JAVA_OPTS}, so runtime overrides are never read"
-    echo "   CMD: $IMAGE_CMD"
-    failed_tests+=("java-opts-cmd-expands")
-  fi
 
-  # Same regression seen from the other side.
-  if [[ $IMAGE_CMD =~ -Xm[sx][0-9]|-Xss[0-9] ]]; then
-    echo "❌ FAIL: CMD has JVM memory flags baked in at build time"
-    echo "   CMD: $IMAGE_CMD"
-    failed_tests+=("java-opts-cmd-not-baked")
-  else
-    echo "✅ PASS: CMD has no JVM memory flags baked in"
-    test_count=$((test_count + 1))
-  fi
+    # gh-3: build.py renders the templates through string.Template.safe_substitute,
+    # so a bare ${JAVA_OPTS} in the template CMD is replaced at GENERATION time and
+    # the computed defaults are frozen into the image. The container then ignores
+    # whatever JAVA_OPTS the compose environment sets, which silently disabled every
+    # *_max_memory / *_min_memory override. The CMD has to keep the literal for the
+    # shell to expand at container start.
+    #
+    # This lives here rather than in common-tests/: a commandTest runs its own
+    # command and never touches the image CMD, and metadataTest.cmd matches the CMD
+    # exactly (no regex), which a file shared by every service cannot do.
+    if [[ $IMAGE_CMD == *'${JAVA_OPTS}'* ]]; then
+      echo "✅ PASS: CMD keeps a literal \${JAVA_OPTS} to expand at container start"
+      test_count=$((test_count + 1))
+    else
+      echo "❌ FAIL: CMD has no \${JAVA_OPTS}, so runtime overrides are never read"
+      echo "   CMD: $IMAGE_CMD"
+      failed_tests+=("java-opts-cmd-expands")
+    fi
 
-  # End-to-end: run the image's own CMD with an override in the environment and
-  # ask the JVM what heap it actually got. PrintFlagsFinal reports at JVM init,
-  # before the app starts, so the container is killed straight after.
-  echo "   ⏳ Starting container to check the override reaches the JVM..."
-  runtime_out=$(timeout 180 docker run --rm \
-    -e JAVA_OPTS="-Xmx128m -XX:+PrintFlagsFinal" \
-    "$FULL_IMAGE" 2>&1 | grep -m1 'MaxHeapSize' || true)
+    # Same regression seen from the other side.
+    if [[ $IMAGE_CMD =~ -Xm[sx][0-9]|-Xss[0-9] ]]; then
+      echo "❌ FAIL: CMD has JVM memory flags baked in at build time"
+      echo "   CMD: $IMAGE_CMD"
+      failed_tests+=("java-opts-cmd-not-baked")
+    else
+      echo "✅ PASS: CMD has no JVM memory flags baked in"
+      test_count=$((test_count + 1))
+    fi
 
-  if [[ $runtime_out == *"$JAVA_OPTS_PROBE_BYTES"* ]]; then
-    echo "✅ PASS: JAVA_OPTS override reaches the JVM (MaxHeapSize=$JAVA_OPTS_PROBE_BYTES)"
-    test_count=$((test_count + 1))
-  else
-    echo "❌ FAIL: JAVA_OPTS override did not reach the JVM"
-    echo "   Expected MaxHeapSize=$JAVA_OPTS_PROBE_BYTES, got: ${runtime_out:-<no MaxHeapSize in output>}"
-    failed_tests+=("java-opts-runtime")
+    # End-to-end: run the image's own CMD with an override in the environment and
+    # ask the JVM what heap it actually got. PrintFlagsFinal reports at JVM init,
+    # before the app starts, so the container is killed straight after.
+    echo "   ⏳ Starting container to check the override reaches the JVM..."
+    runtime_out=$(timeout 180 docker run --rm \
+      -e JAVA_OPTS="-Xmx128m -XX:+PrintFlagsFinal" \
+      "$FULL_IMAGE" 2>&1 | grep -m1 'MaxHeapSize' || true)
+
+    if [[ $runtime_out == *"$JAVA_OPTS_PROBE_BYTES"* ]]; then
+      echo "✅ PASS: JAVA_OPTS override reaches the JVM (MaxHeapSize=$JAVA_OPTS_PROBE_BYTES)"
+      test_count=$((test_count + 1))
+    else
+      echo "❌ FAIL: JAVA_OPTS override did not reach the JVM"
+      echo "   Expected MaxHeapSize=$JAVA_OPTS_PROBE_BYTES, got: ${runtime_out:-<no MaxHeapSize in output>}"
+      failed_tests+=("java-opts-runtime")
+    fi
   fi
 
   # Java4Shell (CVE-2026-114938): the JDK the image ships, whether it comes
