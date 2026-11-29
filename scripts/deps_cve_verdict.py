@@ -193,6 +193,10 @@ def main():
 
     bloquean, caducados, excusados = [], [], []
     sin_arreglo, sin_severidad, otros, saltados = 0, 0, 0, 0
+    # Los PAQUETES de libreria se cuentan aparte de los hallazgos: sin eso, una
+    # imagen Java limpia y una cuyos jar no supo leer el extractor imprimen la
+    # misma linea, y la segunda es la que importa.
+    paquetes_lang = 0
     for result in report["results"]:
         for pkg in result.get("packages") or []:
             meta = pkg.get("package") or {}
@@ -202,6 +206,7 @@ def main():
             if es_so(eco):
                 saltados += len(pkg.get("groups") or [])
                 continue
+            paquetes_lang += 1
             by_id = {v.get("id"): v for v in pkg.get("vulnerabilities") or []}
             for group in pkg.get("groups") or []:
                 ids = set(group.get("ids") or []) | set(group.get("aliases") or [])
@@ -237,13 +242,18 @@ def main():
                 else:
                     excusados.append(f"{linea}  [accepted until {entry['expires']}]")
 
-    resumen = (f"{len(bloquean) + len(caducados)} blocking, {len(excusados)} accepted, "
+    resumen = (f"{paquetes_lang} library packages, "
+               f"{len(bloquean) + len(caducados)} blocking, {len(excusados)} accepted, "
                f"{sin_arreglo} without a fix, {otros} lower severity, "
                f"{sin_severidad} with no readable severity, {saltados} OS findings skipped")
-    if not (bloquean or caducados or excusados or sin_arreglo or otros or sin_severidad):
-        print(f"ℹ️  {a.image}: no library packages found (not a Java/npm image, "
-              f"or its libraries are not where the scanner looks); {saltados} OS "
-              "findings skipped")
+    if not paquetes_lang:
+        # Dicho asi a proposito, y no como un OK a secas: la mayoria de las
+        # imagenes de aqui no llevan librerias propias (nginx, certs, datos),
+        # pero un servicio Java con cero paquetes de libreria es que el
+        # extractor no encontro sus jar, y eso hay que poder verlo en el log.
+        print(f"ℹ️  {a.image}: no library packages found -- either it ships none "
+              f"(nginx, data containers) or the scanner did not find its jars; "
+              f"{saltados} OS findings skipped")
         return 0
     if bloquean or caducados:
         print(f"❌ {a.image}: {resumen}")

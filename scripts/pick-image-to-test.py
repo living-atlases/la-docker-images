@@ -7,7 +7,12 @@ cas, so any run without them tested nothing -- which is every --list-tags run,
 since those rebuild a single service.
 
 Prints "<service> <version>" for the image to test, or nothing when there is
-none. Stdlib only and no Docker: it runs in Jenkins before the venv is on PATH.
+none. With --all it prints every image the run built instead, one per line,
+which is what the library CVE gate wants: a container test costs a minute per
+image and samples one, but a scan is seconds and has no reason to skip 32 of 33
+images. The Java filter does not apply there either -- a data container can
+still ship an npm tree.
+Stdlib only and no Docker: it runs in Jenkins before the venv is on PATH.
 """
 
 import os
@@ -41,17 +46,28 @@ def pick(rows):
     return None
 
 
+def all_images(rows):
+    """Every image the run built, in the order it built them."""
+    return [(r[0], r[1]) for r in rows if len(r) >= 2 and r[0] and r[1]]
+
+
 def read(path):
     with open(path) as handle:
         return [line.rstrip("\n").split("\t") for line in handle if line.strip()]
 
 
 def main(argv):
-    path = argv[1] if len(argv) > 1 else MANIFEST
+    args = [a for a in argv[1:] if a != "--all"]
+    todas = "--all" in argv[1:]
+    path = args[0] if args else MANIFEST
     if not os.path.exists(path):
         print("no image manifest: this run built nothing", file=sys.stderr)
         return 0
     rows = read(path)
+    if todas:
+        for service, version in all_images(rows):
+            print(f"{service} {version}")
+        return 0
     chosen = pick(rows)
     if not chosen:
         print(

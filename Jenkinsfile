@@ -187,21 +187,46 @@ pipeline {
                         // packages of the base, and the fleet's weekly image
                         // scan sees these only days after the push.
                         //
-                        // Same image and same tag as the container tests, so
-                        // this judges what this run built. Exit 2 means the
-                        // scan did not work (no network, no CISA catalogue),
-                        // which is reported, never taken for a clean image.
-                        def image = "livingatlases/${pick.replace(' ', ':')}"
-                        def depsRc = sh(
-                            script: "./scripts/check-deps-cve.sh ${image}",
-                            returnStatus: true
-                        )
-                        if (depsRc != 0) {
-                            if (params.DEPS_CVE_ENFORCE) {
-                                error("check-deps-cve.sh exited ${depsRc} for ${image}")
+                        // EVERY image this run built, not the sampled one: a
+                        // container test costs a minute per image and that is
+                        // why it samples, but this scan took 45 s on the
+                        // biggest image here (geoserver, 2.36 GB), so skipping
+                        // 32 of 33 images would be a blind spot for no reason.
+                        // The Java filter does not apply either: geoserver
+                        // ships PyPI packages and a data container can ship an
+                        // npm tree.
+                        //
+                        // Exit 2 means the scan did not work (no network, no
+                        // CISA catalogue), which is reported, never taken for a
+                        // clean image.
+                        def built = sh(
+                            script: './scripts/pick-image-to-test.py --all',
+                            returnStdout: true
+                        ).trim()
+                        def depsWorst = 0
+                        def depsBad = []
+                        for (String row : built.split('\n')) {
+                            if (!row?.trim()) { continue }
+                            def image = "livingatlases/${row.trim().replace(' ', ':')}"
+                            def rc = sh(
+                                script: "./scripts/check-deps-cve.sh ${image}",
+                                returnStatus: true
+                            )
+                            if (rc != 0) {
+                                depsBad << "${image} (exit ${rc})"
+                                if (rc > depsWorst) { depsWorst = rc }
                             }
-                            echo "check-deps-cve.sh exited ${depsRc} (report only: " +
-                                 "set DEPS_CVE_ENFORCE once deps-cve-accepted.json is filled)"
+                        }
+                        if (depsWorst != 0) {
+                            if (params.DEPS_CVE_ENFORCE) {
+                                error("check-deps-cve.sh: ${depsBad.join(', ')}")
+                            }
+                            // unstable, not a green log line: in report-only
+                            // mode an echo in a passing build is read by nobody,
+                            // and the whole point is that this gets looked at.
+                            unstable("check-deps-cve.sh: ${depsBad.join(', ')} " +
+                                     "(report only: set DEPS_CVE_ENFORCE once " +
+                                     "deps-cve-accepted.json is filled)")
                         }
                     } else {
                         echo "Nothing from this run to test."

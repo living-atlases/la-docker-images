@@ -193,6 +193,28 @@ else
   echo "❌ FAIL: OS-only image: expected 0, got $rc '$out'"; failures=$((failures + 1))
 fi
 
+# A Java image whose libraries are clean must NOT print the same line as one
+# whose jars the extractor missed: the packages are counted apart from the
+# findings, so the suspicious case (library packages = 0) stays visible.
+python3 - "$W/clean.json" "$FIX" <<'EOP'
+import json, sys
+d = json.load(open(sys.argv[2]))
+for r in d["results"]:
+    for p in r["packages"]:
+        p["groups"] = []
+        p["vulnerabilities"] = []
+json.dump(d, open(sys.argv[1], "w"))
+EOP
+set +e
+out=$(python3 "$V" --osv "$W/clean.json" --image "$IMG" --today "$TODAY" 2>&1); rc=$?
+set -e
+if [ "$rc" = 0 ] && [[ $out == *"3 library packages"* ]] && [[ $out != *"no library packages"* ]]; then
+  echo "✅ PASS: a clean Java image counts its packages -> 0"
+else
+  echo "❌ FAIL: clean image: expected 0 and '3 library packages', got $rc '$out'"
+  failures=$((failures + 1))
+fi
+
 # --- the wrapper's own contract ---------------------------------------------
 # No shell syntax error, and the scanner image pinned by digest: a tag can move
 # under us, and a different scanner is a different verdict.

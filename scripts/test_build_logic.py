@@ -672,6 +672,40 @@ class ImageSampleTest(unittest.TestCase):
         self.assertIsNone(self._pick([["i18n", "latest", "none"]]))
         self.assertIsNone(self._pick([]))
 
+    @staticmethod
+    def _all(rows):
+        import importlib.util
+
+        path = pathlib.Path(__file__).resolve().parent / "pick-image-to-test.py"
+        spec = importlib.util.spec_from_file_location("pick_image_to_test", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.all_images(rows)
+
+    def test_all_images_lists_everything_built(self):
+        # The library CVE gate scans every image, not the sample: a container
+        # test costs a minute per image, a scan 45 s on the biggest one here,
+        # so sampling there would leave 32 of 33 images unscanned. The Java
+        # filter does not apply: geoserver ships PyPI packages.
+        rows = [
+            ["cas", "6.5.6-1", "11"],
+            ["i18n", "latest", "none"],
+            ["userdetails", "3.2.0", "17"],
+        ]
+        self.assertEqual(
+            self._all(rows),
+            [("cas", "6.5.6-1"), ("i18n", "latest"), ("userdetails", "3.2.0")],
+        )
+        self.assertEqual(self._all([["broken"]]), [])
+        self.assertEqual(self._all([]), [])
+
+    def test_the_cve_gate_scans_every_built_image(self):
+        # Two files, one contract: if the Jenkinsfile goes back to the sampled
+        # image, the gate silently stops looking at the rest.
+        jenkinsfile = (pathlib.Path(__file__).resolve().parent.parent / "Jenkinsfile").read_text()
+        self.assertIn("pick-image-to-test.py --all", jenkinsfile)
+        self.assertIn("check-deps-cve.sh ${image}", jenkinsfile)
+
     def test_build_py_and_the_jenkinsfile_agree_on_the_manifest(self):
         # Two files, one contract: build.py writes it, the pipeline reads it.
         root = pathlib.Path(__file__).resolve().parent.parent

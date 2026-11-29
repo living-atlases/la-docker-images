@@ -253,8 +253,13 @@ This repository includes a `Jenkinsfile` that automates image building in a CI/C
 `scripts/check-deps-cve.sh <image>` runs [osv-scanner](https://google.github.io/osv-scanner/)
 over the **image**, not over the manifests, and fails on a CVE that is
 **exploited in the wild** (the CISA KEV catalogue) or **critical**, and that has
-a **fix available**. It is wired into the `Image Tests` stage on the same image
-and tag the container tests use, and its unit test runs in `Validate Sync`.
+a **fix available**. It is wired into the `Image Tests` stage over **every image the
+run built** (`pick-image-to-test.py --all`), and its unit test runs in
+`Validate Sync`. The container tests sample one image because each costs a
+minute; this scan took 45 s on the biggest image here (geoserver, 2.36 GB), so
+there is no reason for it to skip 32 of 33 images. The Java filter does not
+apply either: that geoserver image ships PyPI packages, and a data container can
+still ship an npm tree.
 
 Why this exists next to everything else that already looks at CVEs: the fleet's
 weekly image scan finds these too, but days after the image is published and
@@ -284,6 +289,10 @@ Two things it refuses to do quietly:
   only with a written **reason** and an **expiry date**; an entry missing either
   is an oversight, not an acceptance, and stops the gate with exit 2. An expired
   entry fails again, naming the date.
+
+While `DEPS_CVE_ENFORCE` is off a finding marks the build **unstable** (yellow)
+instead of failing it: an `echo` in a green build log is read by nobody, and the
+point is that this gets looked at.
 
 `DEPS_CVE_ENFORCE` is **off** until that file carries the current backlog. The
 reason is a measurement, not caution: one published image already had 134
