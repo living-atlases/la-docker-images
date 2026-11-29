@@ -1,0 +1,534 @@
+{
+ "results": [
+  {
+   "packages": [
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2026-75595",
+        "GHSA-c4c3-7fpv-j4q5"
+       ],
+       "ids": [
+        "GHSA-c4c3-7fpv-j4q5"
+       ],
+       "max_severity": "9.1"
+      }
+     ],
+     "package": {
+      "ecosystem": "Maven",
+      "image_origin_details": {
+       "index": 29
+      },
+      "name": "io.netty:netty-handler",
+      "purl": "pkg:maven/io.netty/netty-handler@4.1.68.Final",
+      "version": "4.1.68.Final"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "database_specific": {
+          "last_known_affected_version_range": "<= 4.2.16.Final",
+          "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-c4c3-7fpv-j4q5/GHSA-c4c3-7fpv-j4q5.json"
+         },
+         "package": {
+          "ecosystem": "Maven",
+          "name": "io.netty:netty-handler",
+          "purl": "pkg:maven/io.netty/netty-handler"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "4.2.0.Final"
+            },
+            {
+             "fixed": "4.2.17.Final"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ],
+         "versions": [
+          "4.2.0.Final",
+          "4.2.1.Final",
+          "4.2.10.Final",
+          "4.2.11.Final",
+          "4.2.12.Final",
+          "4.2.13.Final",
+          "4.2.14.Final",
+          "4.2.15.Final",
+          "4.2.16.Final",
+          "4.2.2.Final",
+          "4.2.3.Final",
+          "4.2.4.Final",
+          "4.2.5.Final",
+          "4.2.6.Final",
+          "4.2.7.Final",
+          "4.2.8.Final",
+          "4.2.9.Final"
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-75595"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-475",
+         "CWE-754"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-09-08T18:16:14Z",
+        "nvd_published_at": "2026-08-19T21:17:37Z",
+        "severity": "CRITICAL"
+       },
+       "id": "GHSA-c4c3-7fpv-j4q5",
+       "modified": "2026-09-08T18:27:48.571082951Z",
+       "published": "2026-09-08T18:16:14Z",
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+         "type": "CVSS_V4"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "groups": [
+      {
+       "aliases": [
+        "BIT-apisix-2023-44487",
+        "BIT-aspnet-core-2023-44487",
+        "BIT-contour-2023-44487",
+        "BIT-dotnet-2023-44487",
+        "BIT-dotnet-sdk-2023-44487",
+        "BIT-envoy-2023-44487",
+        "BIT-golang-2023-44487",
+        "BIT-jenkins-2023-44487",
+        "BIT-kong-2023-44487",
+        "BIT-nginx-2023-44487",
+        "BIT-nginx-gateway-2023-44487",
+        "BIT-node-2023-44487",
+        "BIT-node-min-2023-44487",
+        "BIT-solr-2023-44487",
+        "BIT-tomcat-2023-44487",
+        "BIT-varnish-2023-44487",
+        "CVE-2023-44487",
+        "GHSA-qppj-fm5r-hxr3"
+       ],
+       "ids": [
+        "GHSA-qppj-fm5r-hxr3"
+       ],
+       "max_severity": "6.9"
+      }
+     ],
+     "package": {
+      "ecosystem": "Maven",
+      "image_origin_details": {
+       "index": 29
+      },
+      "name": "org.eclipse.jetty.http2:http2-common",
+      "purl": "pkg:maven/org.eclipse.jetty.http2/http2-common@9.4.44.v20210927",
+      "version": "9.4.44.v20210927"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "database_specific": {
+          "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2023/10/GHSA-qppj-fm5r-hxr3/GHSA-qppj-fm5r-hxr3.json"
+         },
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.eclipse.jetty.http2:http2-common",
+          "purl": "pkg:maven/org.eclipse.jetty.http2/http2-common"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "9.3.0"
+            },
+            {
+             "fixed": "9.4.53"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ],
+         "versions": [
+          "9.3.0.v20150612",
+          "9.3.1.v20150714",
+          "9.3.10.M0",
+          "9.3.10.v20160621",
+          "9.3.11.M0",
+          "9.3.11.v20160721",
+          "9.3.12.v20160915",
+          "9.3.13.M0",
+          "9.3.13.v20161014",
+          "9.3.14.v20161028",
+          "9.3.15.v20161220",
+          "9.3.16.v20170120",
+          "9.3.17.RC0",
+          "9.3.17.v20170317",
+          "9.3.18.v20170406",
+          "9.3.19.v20170502",
+          "9.3.2.v20150730",
+          "9.3.20.v20170531",
+          "9.3.21.M0",
+          "9.3.21.RC0",
+          "9.3.21.v20170918",
+          "9.3.22.v20171030",
+          "9.3.23.v20180228",
+          "9.3.24.v20180605",
+          "9.3.25.v20180904",
+          "9.3.26.v20190403",
+          "9.3.27.v20190418",
+          "9.3.28.v20191105",
+          "9.3.29.v20201019",
+          "9.3.3.v20150827",
+          "9.3.30.v20211001",
+          "9.3.4.RC0",
+          "9.3.4.RC1",
+          "9.3.4.v20151007",
+          "9.3.5.v20151012",
+          "9.3.6.v20151106",
+          "9.3.7.RC0",
+          "9.3.7.RC1",
+          "9.3.7.v20160115",
+          "9.3.8.RC0",
+          "9.3.8.v20160314",
+          "9.3.9.M0",
+          "9.3.9.M1",
+          "9.3.9.v20160517",
+          "9.4.0.M0",
+          "9.4.0.M1",
+          "9.4.0.RC0",
+          "9.4.0.RC1",
+          "9.4.0.RC2",
+          "9.4.0.RC3",
+          "9.4.0.v20161208",
+          "9.4.0.v20180619",
+          "9.4.1.v20170120",
+          "9.4.1.v20180619",
+          "9.4.10.RC0",
+          "9.4.10.RC1",
+          "9.4.10.v20180503",
+          "9.4.11.v20180605",
+          "9.4.12.RC0",
+          "9.4.12.RC1",
+          "9.4.12.RC2",
+          "9.4.12.v20180830",
+          "9.4.13.v20181111",
+          "9.4.14.v20181114",
+          "9.4.15.v20190215",
+          "9.4.16.v20190411",
+          "9.4.17.v20190418",
+          "9.4.18.v20190429",
+          "9.4.19.v20190610",
+          "9.4.2.v20170220",
+          "9.4.2.v20180619",
+          "9.4.20.v20190813",
+          "9.4.21.v20190926",
+          "9.4.22.v20191022",
+          "9.4.23.v20191118",
+          "9.4.24.v20191120",
+          "9.4.25.v20191220",
+          "9.4.26.v20200117",
+          "9.4.27.v20200227",
+          "9.4.28.v20200408",
+          "9.4.29.v20200521",
+          "9.4.3.v20170317",
+          "9.4.3.v20180619",
+          "9.4.30.v20200611",
+          "9.4.31.v20200723",
+          "9.4.32.v20200930",
+          "9.4.33.v20201020",
+          "9.4.34.v20201102",
+          "9.4.35.v20201120",
+          "9.4.36.v20210114",
+          "9.4.37.v20210219",
+          "9.4.38.v20210224",
+          "9.4.39.v20210325",
+          "9.4.4.v20170414",
+          "9.4.4.v20180619",
+          "9.4.40.v20210413",
+          "9.4.41.v20210516",
+          "9.4.42.v20210604",
+          "9.4.43.v20210629",
+          "9.4.44.v20210927",
+          "9.4.45.v20220203",
+          "9.4.46.v20220331",
+          "9.4.47.v20220610",
+          "9.4.48.v20220622",
+          "9.4.49.v20220914",
+          "9.4.5.v20170502",
+          "9.4.5.v20180619",
+          "9.4.50.v20221201",
+          "9.4.51.v20230217",
+          "9.4.52.v20230823",
+          "9.4.6.v20170531",
+          "9.4.6.v20180619",
+          "9.4.7.RC0",
+          "9.4.7.v20170914",
+          "9.4.7.v20180619",
+          "9.4.8.v20171121",
+          "9.4.8.v20180619",
+          "9.4.9.v20180320"
+         ]
+        }
+       ],
+       "aliases": [
+        "BIT-apisix-2023-44487",
+        "BIT-aspnet-core-2023-44487",
+        "BIT-contour-2023-44487",
+        "BIT-dotnet-2023-44487",
+        "BIT-dotnet-sdk-2023-44487",
+        "BIT-envoy-2023-44487",
+        "BIT-golang-2023-44487",
+        "BIT-jenkins-2023-44487",
+        "BIT-kong-2023-44487",
+        "BIT-nginx-2023-44487",
+        "BIT-nginx-gateway-2023-44487",
+        "BIT-node-2023-44487",
+        "BIT-node-min-2023-44487",
+        "BIT-solr-2023-44487",
+        "BIT-tomcat-2023-44487",
+        "BIT-varnish-2023-44487",
+        "CVE-2023-44487"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-400"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2023-10-10T21:28:24Z",
+        "nvd_published_at": "2023-10-10T14:15:10Z",
+        "severity": "MODERATE"
+       },
+       "id": "GHSA-qppj-fm5r-hxr3",
+       "modified": "2026-09-10T03:50:04.757558216Z",
+       "published": "2023-10-10T21:28:24Z",
+       "related": [
+        "CVE-2023-44487"
+       ],
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L/E:H",
+         "type": "CVSS_V3"
+        },
+        {
+         "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:A",
+         "type": "CVSS_V4"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "groups": [
+      {
+       "aliases": [
+        "CVE-2026-29000",
+        "GHSA-pm7g-w2cf-q238"
+       ],
+       "ids": [
+        "GHSA-pm7g-w2cf-q238"
+       ],
+       "max_severity": "10.0"
+      }
+     ],
+     "package": {
+      "ecosystem": "Maven",
+      "image_origin_details": {
+       "index": 29
+      },
+      "name": "org.pac4j:pac4j-jwt",
+      "purl": "pkg:maven/org.pac4j/pac4j-jwt@5.7.1",
+      "version": "5.7.1"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "database_specific": {
+          "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/03/GHSA-pm7g-w2cf-q238/GHSA-pm7g-w2cf-q238.json"
+         },
+         "package": {
+          "ecosystem": "Maven",
+          "name": "org.pac4j:pac4j-jwt",
+          "purl": "pkg:maven/org.pac4j/pac4j-jwt"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "6.0.4.1"
+            },
+            {
+             "fixed": "6.3.3"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ],
+         "versions": [
+          "6.0.4.1",
+          "6.0.5",
+          "6.0.6",
+          "6.1.0",
+          "6.1.1",
+          "6.1.2",
+          "6.1.3",
+          "6.2.0",
+          "6.2.1",
+          "6.2.2",
+          "6.3.0",
+          "6.3.1",
+          "6.3.2"
+         ]
+        }
+       ],
+       "aliases": [
+        "CVE-2026-29000"
+       ],
+       "database_specific": {
+        "cwe_ids": [
+         "CWE-347"
+        ],
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-03-06T15:41:53Z",
+        "nvd_published_at": "2026-03-04T22:16:18Z",
+        "severity": "CRITICAL"
+       },
+       "id": "GHSA-pm7g-w2cf-q238",
+       "modified": "2026-03-06T15:56:22.914018Z",
+       "published": "2026-03-05T00:31:11Z",
+       "schema_version": "1.9.0",
+       "severity": [
+        {
+         "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:L",
+         "type": "CVSS_V3"
+        },
+        {
+         "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:L/SC:H/SI:H/SA:L",
+         "type": "CVSS_V4"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "source": {
+    "path": "/opt/atlas/biocache-service/app.war",
+    "type": "artifact"
+   }
+  },
+  {
+   "packages": [
+    {
+     "groups": [
+      {
+       "aliases": [
+        "UBUNTU-CVE-2016-2781"
+       ],
+       "ids": [
+        "UBUNTU-CVE-2016-2781"
+       ],
+       "max_severity": "6.5"
+      }
+     ],
+     "package": {
+      "ecosystem": "Ubuntu:22.04",
+      "image_origin_details": {
+       "index": 3
+      },
+      "name": "coreutils",
+      "os_package_name": "coreutils",
+      "purl": "pkg:deb/ubuntu/coreutils@8.32-4.1ubuntu1.4?arch=amd64&distro=jammy",
+      "version": "8.32-4.1ubuntu1.4"
+     },
+     "vulnerabilities": [
+      {
+       "affected": [
+        {
+         "database_specific": {
+          "source": "https://github.com/canonical/ubuntu-security-notices/blob/main/osv/cve/2016/UBUNTU-CVE-2016-2781.json"
+         },
+         "ecosystem_specific": {
+          "binaries": [
+           {
+            "binary_name": "coreutils",
+            "binary_version": "8.21-1ubuntu5.4"
+           },
+           {
+            "binary_name": "mktemp",
+            "binary_version": "8.21-1ubuntu5.4"
+           }
+          ]
+         },
+         "package": {
+          "ecosystem": "Ubuntu:14.04:LTS",
+          "name": "coreutils",
+          "purl": "pkg:deb/ubuntu/coreutils?arch=source&distro=trusty"
+         },
+         "ranges": [
+          {
+           "events": [
+            {
+             "introduced": "0"
+            }
+           ],
+           "type": "ECOSYSTEM"
+          }
+         ],
+         "versions": [
+          "8.20-3ubuntu5",
+          "8.21-1ubuntu3",
+          "8.21-1ubuntu4",
+          "8.21-1ubuntu5",
+          "8.21-1ubuntu5.1",
+          "8.21-1ubuntu5.3",
+          "8.21-1ubuntu5.4"
+         ]
+        }
+       ],
+       "id": "UBUNTU-CVE-2016-2781",
+       "modified": "2026-11-24T14:51:49.779616879Z",
+       "published": "2017-02-07T15:59:00Z",
+       "schema_version": "1.9.2",
+       "severity": [
+        {
+         "score": "CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:C/C:N/I:H/A:N",
+         "source": "NVD",
+         "type": "CVSS_V3"
+        },
+        {
+         "score": "CVSS:3.1/AV:L/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N",
+         "type": "CVSS_V3"
+        },
+        {
+         "score": "low",
+         "source": "SELF",
+         "type": "Ubuntu"
+        }
+       ],
+       "upstream": [
+        "CVE-2016-2781"
+       ]
+      }
+     ]
+    }
+   ],
+   "source": {
+    "path": "/var/lib/dpkg/status",
+    "type": "os"
+   }
+  }
+ ]
+}

@@ -19,6 +19,7 @@ pipeline {
         booleanParam(name: 'PUSH', defaultValue: true, description: 'Push images to Docker Hub')
         booleanParam(name: 'DRY_RUN', defaultValue: false, description: 'Dry Run (generate Dockerfiles only)')
         booleanParam(name: 'FORCE_PULL', defaultValue: true, description: 'Pull base images')
+        booleanParam(name: 'DEPS_CVE_ENFORCE', defaultValue: false, description: 'Fail the build when check-deps-cve.sh finds a KEV or a critical with a fix in the libraries that ship inside the image. Off until deps-cve-accepted.json carries the current backlog: measured on 2026-11-29, one published image already had 134 library findings (6 critical with a fix, 1 KEV), all upstream code that no rebuild here can change, so enforcing from day one would turn every build red.')
     }
 
     environment {
@@ -38,6 +39,7 @@ pipeline {
                     sh 'python3 scripts/test_build_logic.py'
                     sh './scripts/test-check-java-cve.sh'
                     sh './scripts/test-check-nginx-cve.sh'
+                    sh './scripts/test-check-deps-cve.sh'
                     sh './scripts/test-is-shell-cmd.sh'
                 }
             }
@@ -179,6 +181,28 @@ pipeline {
                     if (pick) {
                         echo "Testing ${pick.replace(' ', ':')}"
                         sh "REGISTRY=livingatlases ./scripts/run-container-tests.sh ${pick}"
+                        // The libraries that ship INSIDE the image (the jars in
+                        // the war, the npm tree), which no other check here
+                        // looks at: test-security-upgrade.sh covers the OS
+                        // packages of the base, and the fleet's weekly image
+                        // scan sees these only days after the push.
+                        //
+                        // Same image and same tag as the container tests, so
+                        // this judges what this run built. Exit 2 means the
+                        // scan did not work (no network, no CISA catalogue),
+                        // which is reported, never taken for a clean image.
+                        def image = "livingatlases/${pick.replace(' ', ':')}"
+                        def depsRc = sh(
+                            script: "./scripts/check-deps-cve.sh ${image}",
+                            returnStatus: true
+                        )
+                        if (depsRc != 0) {
+                            if (params.DEPS_CVE_ENFORCE) {
+                                error("check-deps-cve.sh exited ${depsRc} for ${image}")
+                            }
+                            echo "check-deps-cve.sh exited ${depsRc} (report only: " +
+                                 "set DEPS_CVE_ENFORCE once deps-cve-accepted.json is filled)"
+                        }
                     } else {
                         echo "Nothing from this run to test."
                     }

@@ -17,6 +17,11 @@ This repository (`la-docker-images`) is the central build system for Living Atla
 -   **`templates/`**:
     -   `Dockerfile.maven.tmpl` / `Dockerfile.gradle.tmpl`: Generic templates.
 -   **`services/`**: Directory for service-specific overrides (e.g., `services/cas-management/Dockerfile`).
+-   **`scripts/check-deps-cve.sh`** + **`scripts/deps_cve_verdict.py`**: CVE gate for the
+    libraries that ship *inside* the image (the jars in a war). Scans the image, not the
+    manifests: the artifacts come from Nexus, and osv-scanner does not read `build.gradle`.
+    Fails on KEV or critical **with a fix**; `deps-cve-accepted.json` excuses one only with a
+    reason and an expiry date. Report-only until that file is filled (`DEPS_CVE_ENFORCE`).
 -   **`Jenkinsfile`**: GitOps pipeline definition.
 
 ## Common Tasks

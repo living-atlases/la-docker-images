@@ -245,6 +245,65 @@ This repository includes a `Jenkinsfile` that automates image building in a CI/C
 - `BRANCH`: Git branch for `repo-branch` builds.
 - `BUILD_METHOD`, `JAVA_VERSION`: override the build method / Java version (see above).
 - `PUSH`: Whether to push images to Docker Hub after a successful build.
+- `DEPS_CVE_ENFORCE`: Fail the build on what `check-deps-cve.sh` finds (see
+  below). Off by default, on purpose.
+
+### CVEs in the libraries that ship inside the image
+
+`scripts/check-deps-cve.sh <image>` runs [osv-scanner](https://google.github.io/osv-scanner/)
+over the **image**, not over the manifests, and fails on a CVE that is
+**exploited in the wild** (the CISA KEV catalogue) or **critical**, and that has
+a **fix available**. It is wired into the `Image Tests` stage on the same image
+and tag the container tests use, and its unit test runs in `Validate Sync`.
+
+Why this exists next to everything else that already looks at CVEs: the fleet's
+weekly image scan finds these too, but days after the image is published and
+running; `test-security-upgrade.sh` beside it looks at the **OS packages** of
+the base, which this gate skips on purpose; and `check-java-cve.sh` /
+`check-nginx-cve.sh` answer one incident each. What nobody was looking at is the
+jars inside the war — 43 Maven packages in one `biocache-service` image.
+
+Why the image and not the manifests, which is what one would try first:
+
+- The images are assembled from artifacts published on Nexus
+  (`artifact_resolver.py`), so a `pom.xml` under `build/temp_*` is not what
+  ships.
+- Measured on 2026-11-29 with osv-scanner v2.7.1: it reads `pom.xml`, but **not
+  `build.gradle`** (it needs a `gradle.lockfile`, and there is none in these
+  trees) and `package.json` only through its lockfile. A manifest scan would
+  have skipped the Grails side **without saying so**.
+- Scanning the image gets what really ships, whatever built it.
+
+Two things it refuses to do quietly:
+
+- **A missing answer is not a clean image.** Without network osv-scanner exits
+  127 and writes an empty report; without the CISA catalogue a KEV cannot be
+  told. Both are exit **2** ("could not tell"), never 0. Exit 1 is a real
+  finding, 0 is a real pass — the same convention as the other gates here.
+- **Nothing is accepted by silence.** `deps-cve-accepted.json` excuses a finding
+  only with a written **reason** and an **expiry date**; an entry missing either
+  is an oversight, not an acceptance, and stops the gate with exit 2. An expired
+  entry fails again, naming the date.
+
+`DEPS_CVE_ENFORCE` is **off** until that file carries the current backlog. The
+reason is a measurement, not caution: one published image already had 134
+library findings — 6 critical with a fix and 1 KEV (jetty HTTP/2 Rapid Reset,
+`CVE-2023-44487`, which scores 6.9, so only the KEV catalogue catches it) — and
+every fix is an upstream release that no rebuild here can produce. Enforcing
+from day one would turn every build red and block unrelated security rebuilds
+behind code nobody here controls. The way in is: run it on the published images,
+write down what is accepted and for how long, then turn it on.
+
+```bash
+./scripts/check-deps-cve.sh livingatlases/biocache-service:3.9.0
+./scripts/check-deps-cve.sh some/image --archive /tmp/image.tar  # already exported
+DEPS_CVE_SKIP_KEV=1 ./scripts/check-deps-cve.sh some/image       # no catalogue, and it says so
+```
+
+The scanner runs in its own container, pinned **by digest** (`OSV_SCANNER_IMAGE`):
+a tag can move, and a different scanner is a different verdict. The KEV
+catalogue is cached for a day; a flaky download falls back to the cached copy and
+prints how old it is.
 
 ### Automatic Synchronization
 
