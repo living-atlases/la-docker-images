@@ -1360,8 +1360,16 @@ def main():
                 print("\n🛑 Aborting: --strict and a build failed.")
                 sys.exit(1)
         else:
+            # The same default build_service() tags with: a repo-branch service
+            # has no version and is pushed as `latest`. A bare get() wrote
+            # "None" here, and the CVE gate then scanned an image that does not
+            # exist (build #384: namematching, sensitive-data, sds-static-home).
             built.append(
-                (name, svc_conf.get("version"), str(svc_conf.get("java_version", "")))
+                (
+                    name,
+                    svc_conf.get("version", "latest"),
+                    str(svc_conf.get("java_version", "")),
+                )
             )
 
     # --- WHAT THIS RUN BUILT ---

@@ -715,6 +715,17 @@ class ImageSampleTest(unittest.TestCase):
         picker = (root / "scripts" / "pick-image-to-test.py").read_text()
         self.assertIn('"built-images.tsv"', picker)
 
+    def test_the_manifest_records_the_tag_the_image_was_built_with(self):
+        # build_service() tags a service without a version (every repo-branch
+        # one) as `latest`. Writing a bare get("version") put "None" in the
+        # manifest, and build #384 scanned livingatlases/<svc>:None -- an image
+        # that does not exist -- for three services.
+        build_py = (pathlib.Path(__file__).resolve().parent.parent / "build.py").read_text()
+        self.assertIn('version = service_config.get("version", "latest")', build_py)
+        appended = re.search(r"built\.append\((.*?)\n            \)", build_py, re.S)
+        self.assertIsNotNone(appended)
+        self.assertIn('svc_conf.get("version", "latest")', appended.group(1))
+
     def test_the_tag_tested_is_not_hardcoded(self):
         # A --list-tags run does not move `latest`, so testing `latest` would
         # check an image the run never touched.
