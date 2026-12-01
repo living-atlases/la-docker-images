@@ -502,6 +502,7 @@ class RuntimeSecurityUpgradeTest(unittest.TestCase):
         "templates/Dockerfile.gradle.tmpl",
         "templates/Dockerfile.maven.tmpl",
         "services/la-pipelines/Dockerfile",
+        "services/la-airflow-overlay/Dockerfile",
     )
 
     def test_each_runtime_stage_runs_the_upgrade(self):
@@ -1178,6 +1179,49 @@ class PipelinesPomDuplicateTest(unittest.TestCase):
         rc, out = self._run_step(pom)
         self.assertEqual(rc, 0)
         self.assertEqual(out, pom)
+
+
+class AirflowOverlayTest(unittest.TestCase):
+    """la-airflow-overlay: the Airflow image of la-docker-compose's NO-AWS overlay.
+
+    la-docker-compose pulls livingatlases/la-airflow-overlay:<version> instead of building
+    it on the pipelines host on every deploy (10 min). Its copy of the Dockerfile
+    (overlay/pipelines-airflow/compose/Dockerfile.airflow) is the host-build fallback; the
+    version here is its airflow_overlay_image_version, so the two move together.
+    """
+
+    ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+    def _entry(self):
+        text = (self.ROOT / "services-definition.yml").read_text()
+        self.assertIn("\n  la-airflow-overlay:\n", text)
+        return re.split(r"\n  \S", text.split("\n  la-airflow-overlay:\n", 1)[1], maxsplit=1)[0]
+
+    def test_entry(self):
+        block = self._entry()
+        for line in (
+            "build_method: derived",
+            "base_image: apache/airflow:2.10.3-python3.11",
+            "run_user: airflow",
+            "version: 2.10.3-1",
+            "java_version: none",
+        ):
+            with self.subTest(line=line):
+                self.assertRegex(block, r"(?m)^    " + re.escape(line) + r"\s*(#.*)?$")
+
+    def test_dockerfile(self):
+        text = (self.ROOT / "services/la-airflow-overlay/Dockerfile").read_text()
+        body = [l for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
+        self.assertEqual(next(l for l in body if l.startswith("FROM ")), "FROM ${BASE_IMAGE}")
+        # The shim runs `docker exec la_pipelines` over the host's socket.
+        self.assertRegex(text, r"apt-get install -y --no-install-recommends docker\.io")
+        # export_event_core_dag.py imports BearerAuth, gone from later releases.
+        self.assertIn('"requests_oauth2client==1.1.0"', text)
+        self.assertIn('"apache-airflow-providers-amazon==8.23.0"', text)
+        # requests/boto3 verify TLS against certifi, not the system bundle.
+        self.assertIn('"certifi>=2026.10.23"', text)
+        # The base runs as airflow (uid 50000); pip and the services need it back.
+        self.assertEqual([l for l in body if l.startswith("USER ")][-1], "USER ${RUN_USER}")
 
 
 if __name__ == "__main__":

@@ -325,6 +325,17 @@ services:
     run_user: root
     version: 3.11.19-brotli
     java_version: none
+  la-airflow-overlay:
+    name: la-airflow-overlay
+    description: Airflow for la-docker-compose's NO-AWS pipelines-airflow overlay
+    build_method: derived
+    # Custom services/la-airflow-overlay/Dockerfile: the derived steps (distro updates, CA
+    # distrust) plus the docker CLI and the providers the DAGs import. The version is
+    # <Airflow version>-<revision>, la-docker-compose's airflow_overlay_image_version.
+    base_image: apache/airflow:2.10.3-python3.11
+    run_user: airflow
+    version: 2.10.3-1
+    java_version: none
   geoserver:
     name: geoserver
     description: Official OSGeo GeoServer with the distro's security updates
