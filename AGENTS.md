@@ -21,7 +21,7 @@ This repository (`la-docker-images`) is the central build system for Living Atla
     libraries that ship *inside* the image (the jars in a war). Scans the image, not the
     manifests: the artifacts come from Nexus, and osv-scanner does not read `build.gradle`.
     Fails on KEV or critical **with a fix**; `deps-cve-accepted.json` excuses one only with a
-    reason and an expiry date. Report-only until that file is filled (`DEPS_CVE_ENFORCE`).
+    reason and an expiry date. Enforced (`DEPS_CVE_ENFORCE`, on by default); "could not tell" (exit 2) is UNSTABLE.
 -   **`Jenkinsfile`**: GitOps pipeline definition.
 
 ## Common Tasks

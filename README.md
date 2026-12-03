@@ -245,8 +245,9 @@ This repository includes a `Jenkinsfile` that automates image building in a CI/C
 - `BRANCH`: Git branch for `repo-branch` builds.
 - `BUILD_METHOD`, `JAVA_VERSION`: override the build method / Java version (see above).
 - `PUSH`: Whether to push images to Docker Hub after a successful build.
-- `DEPS_CVE_ENFORCE`: Fail the build on what `check-deps-cve.sh` finds (see
-  below). Off by default, on purpose.
+- `DEPS_CVE_ENFORCE`: Fail the build on what `check-deps-cve.sh` finds and
+  `deps-cve-accepted.json` does not excuse (see below). On by default since
+  2026-12-03.
 
 ### CVEs in the libraries that ship inside the image
 
@@ -290,18 +291,24 @@ Two things it refuses to do quietly:
   is an oversight, not an acceptance, and stops the gate with exit 2. An expired
   entry fails again, naming the date.
 
-While `DEPS_CVE_ENFORCE` is off a finding marks the build **unstable** (yellow)
-instead of failing it: an `echo` in a green build log is read by nobody, and the
-point is that this gets looked at.
+With `DEPS_CVE_ENFORCE` on (the default), a finding that is not accepted
+(exit 1) fails the build. A scan that could not tell (exit 2: no network, no
+CISA catalogue) marks it **unstable** (yellow) instead: an outage of api.osv.dev
+is not a verdict on the image, and failing on it would turn good builds red for
+nothing, as the network did to `test-security-upgrade.sh` (gh-14). Unstable is
+never green, so it still gets looked at. A broken accept file, the other exit 2,
+is caught earlier: `test_build_logic.py` loads it in Validate Sync. With
+`DEPS_CVE_ENFORCE` off, a finding marks the build unstable too (report only).
 
-`DEPS_CVE_ENFORCE` is **off** until that file carries the current backlog. The
-reason is a measurement, not caution: one published image already had 134
-library findings — 6 critical with a fix and 1 KEV (jetty HTTP/2 Rapid Reset,
+`DEPS_CVE_ENFORCE` was off until the accept file carried the backlog, because
+of a measurement, not caution: one published image already had 134 library
+findings — 6 critical with a fix and 1 KEV (jetty HTTP/2 Rapid Reset,
 `CVE-2023-44487`, which scores 6.9, so only the KEV catalogue catches it) — and
-every fix is an upstream release that no rebuild here can produce. Enforcing
-from day one would turn every build red and block unrelated security rebuilds
-behind code nobody here controls. The way in is: run it on the published images,
-write down what is accepted and for how long, then turn it on.
+every fix is an upstream release that no rebuild here can produce. On
+2026-12-03 the file was filled from build #388 (228 entries, one per image +
+CVE + package, each with a reason and an expiry) and enforcement turned on
+(gh-6). Only the tags #388 built are covered: rebuilding an older tag can still
+block, and an expired acceptance blocks again on its date, as intended.
 
 ```bash
 ./scripts/check-deps-cve.sh livingatlases/biocache-service:3.9.0

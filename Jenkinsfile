@@ -19,7 +19,7 @@ pipeline {
         booleanParam(name: 'PUSH', defaultValue: true, description: 'Push images to Docker Hub')
         booleanParam(name: 'DRY_RUN', defaultValue: false, description: 'Dry Run (generate Dockerfiles only)')
         booleanParam(name: 'FORCE_PULL', defaultValue: true, description: 'Pull base images')
-        booleanParam(name: 'DEPS_CVE_ENFORCE', defaultValue: false, description: 'Fail the build when check-deps-cve.sh finds a KEV or a critical with a fix in the libraries that ship inside the image. Off until deps-cve-accepted.json carries the current backlog: measured on 2026-11-29, one published image already had 134 library findings (6 critical with a fix, 1 KEV), all upstream code that no rebuild here can change, so enforcing from day one would turn every build red.')
+        booleanParam(name: 'DEPS_CVE_ENFORCE', defaultValue: true, description: 'Fail the build when check-deps-cve.sh finds a KEV or a critical with a fix in the libraries that ship inside the image and deps-cve-accepted.json does not excuse it (each acceptance has a reason and an expiry). On since 2026-12-03, when that file was filled from build #388. A scan that could not tell (no network, no CISA catalogue) marks the build UNSTABLE either way. Off: report only, UNSTABLE.')
     }
 
     environment {
@@ -212,8 +212,8 @@ pipeline {
                             script: './scripts/pick-image-to-test.py --all',
                             returnStdout: true
                         ).trim()
-                        def depsWorst = 0
                         def depsBad = []
+                        def depsUnknown = []
                         for (String row : built.split('\n')) {
                             if (!row?.trim()) { continue }
                             def image = "livingatlases/${row.trim().replace(' ', ':')}"
@@ -221,21 +221,32 @@ pipeline {
                                 script: "./scripts/check-deps-cve.sh ${image}",
                                 returnStatus: true
                             )
-                            if (rc != 0) {
-                                depsBad << "${image} (exit ${rc})"
-                                if (rc > depsWorst) { depsWorst = rc }
+                            if (rc == 1) {
+                                depsBad << image
+                            } else if (rc != 0) {
+                                depsUnknown << "${image} (exit ${rc})"
                             }
                         }
-                        if (depsWorst != 0) {
-                            if (params.DEPS_CVE_ENFORCE) {
-                                error("check-deps-cve.sh: ${depsBad.join(', ')}")
-                            }
-                            // unstable, not a green log line: in report-only
-                            // mode an echo in a passing build is read by nobody,
-                            // and the whole point is that this gets looked at.
-                            unstable("check-deps-cve.sh: ${depsBad.join(', ')} " +
-                                     "(report only: set DEPS_CVE_ENFORCE once " +
-                                     "deps-cve-accepted.json is filled)")
+                        // Exit 1, a finding nobody accepted, fails the build when
+                        // enforcing. Exit 2 does not: it says the scan could not
+                        // run (api.osv.dev or the CISA catalogue unreachable), the
+                        // same kind of outage that used to fail a good build in
+                        // test-security-upgrade.sh (gh-14). It is UNSTABLE, never
+                        // green. A broken accept file, the other exit 2, is caught
+                        // before any build by test_build_logic.py in Validate Sync.
+                        if (depsBad && params.DEPS_CVE_ENFORCE) {
+                            error("check-deps-cve.sh blocking: ${depsBad.join(', ')}" +
+                                  (depsUnknown ? "; could not tell: ${depsUnknown.join(', ')}" : ""))
+                        }
+                        // unstable, not a green log line: in report-only
+                        // mode an echo in a passing build is read by nobody,
+                        // and the whole point is that this gets looked at.
+                        if (depsBad) {
+                            unstable("check-deps-cve.sh blocking (report only, DEPS_CVE_ENFORCE off): " +
+                                     depsBad.join(', '))
+                        }
+                        if (depsUnknown) {
+                            unstable("check-deps-cve.sh could not tell: ${depsUnknown.join(', ')}")
                         }
                     } else {
                         echo "Nothing from this run to test."

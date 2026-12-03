@@ -1252,6 +1252,15 @@ class DepsCveAcceptedFileTest(unittest.TestCase):
         keys = [(e["image"], e["id"], e.get("package")) for e in self.entries()]
         self.assertEqual(len(keys), len(set(keys)))
 
+    def test_the_jenkinsfile_enforces_by_default_and_fails_only_on_a_finding(self):
+        # On since the accept file was filled (gh-6). Only exit 1 fails: exit 2
+        # is an outage, which must not fail a good build (gh-14), and is UNSTABLE.
+        jf = (self.ROOT / "Jenkinsfile").read_text()
+        self.assertRegex(jf, r"booleanParam\(name: 'DEPS_CVE_ENFORCE', defaultValue: true")
+        self.assertIn("if (rc == 1) {", jf)
+        self.assertIn("if (depsBad && params.DEPS_CVE_ENFORCE) {", jf)
+        self.assertIn('unstable("check-deps-cve.sh could not tell', jf)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
