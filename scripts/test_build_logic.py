@@ -1224,5 +1224,34 @@ class AirflowOverlayTest(unittest.TestCase):
         self.assertEqual([l for l in body if l.startswith("USER ")][-1], "USER ${RUN_USER}")
 
 
+class DepsCveAcceptedFileTest(unittest.TestCase):
+    """The repo's own accept file, as the gate reads it.
+
+    A broken entry does not fail one image: load_accepted raises and every scan
+    of the run reports "could not tell" (exit 2). So the file is checked here,
+    offline, before any image is built.
+    """
+
+    ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+    def entries(self):
+        import deps_cve_verdict
+        return deps_cve_verdict.load_accepted(str(self.ROOT / "deps-cve-accepted.json"), None)
+
+    def test_every_entry_has_a_reason_and_a_readable_expiry(self):
+        # load_accepted raises on a missing reason or a bad date
+        self.assertTrue(self.entries())
+
+    def test_entries_name_one_published_image_never_all(self):
+        # The gate matches the image name without its tag, livingatlases/<name>:
+        # a bare name matches nothing, and "*" would excuse a new image unseen.
+        for e in self.entries():
+            self.assertRegex(e["image"], r"^livingatlases/[a-z0-9.-]+$", e)
+
+    def test_each_image_advisory_and_package_is_accepted_once(self):
+        keys = [(e["image"], e["id"], e.get("package")) for e in self.entries()]
+        self.assertEqual(len(keys), len(set(keys)))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
