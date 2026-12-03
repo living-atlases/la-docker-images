@@ -152,7 +152,16 @@ pipeline {
                 script {
                     // security-upgrade.sh, which every runtime stage runs, in real
                     // base images: a vulnerable brotli must fail, the upgrade fix it.
-                    sh './scripts/test-security-upgrade.sh'
+                    // Exit 2: no case failed, but some could not run (the distro
+                    // archive or the registry was unreachable). That proves
+                    // nothing about the code, so it marks the run UNSTABLE and
+                    // the image tests below still run (gh-14).
+                    def upgradeRc = sh(script: './scripts/test-security-upgrade.sh', returnStatus: true)
+                    if (upgradeRc == 2) {
+                        unstable('test-security-upgrade.sh: some cases were inconclusive (network or registry), not failed')
+                    } else if (upgradeRc != 0) {
+                        error("test-security-upgrade.sh failed (exit ${upgradeRc})")
+                    }
                     // A sample, not all ~214 images: starting a container to
                     // check that a JAVA_OPTS override reaches the JVM (gh-3)
                     // costs a minute or so per image.
