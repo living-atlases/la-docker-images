@@ -127,6 +127,11 @@ services:
     repository: https://github.com/AtlasOfLivingAustralia/spatial-service
     artifacts: spatial-service
     log_config_filename: log4j.properties
+    # Rasters: spatial-service runs gdal_translate, gdalwarp, gdalinfo and gdaladdo (gdal.dir: /usr/bin/)
+    # to turn an uploaded .bil into the GeoTIFF it publishes in GeoServer, in LayerCreation and in the
+    # analyses (Maxent, ALOC, PointsToGrid). Without them a raster layer is never published.
+    extra_apt_packages:
+      - gdal-bin
   dashboard:
     name: dashboard
     description: Dashboard with portal stats

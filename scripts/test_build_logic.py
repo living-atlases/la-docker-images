@@ -761,6 +761,11 @@ class GradleTemplateRuntimeTest(unittest.TestCase):
         self.assertIn("- libreoffice-writer", pdfgen)
         self.assertIn("- wkhtmltopdf", pdfgen)
 
+    def test_spatial_service_definition_has_gdal(self):
+        definitions = (self.root / "services-definition.yml").read_text()
+        spatial = definitions.split("\n  spatial-service:\n", 1)[1].split("\n  dashboard:\n", 1)[0]
+        self.assertIn("- gdal-bin", spatial)
+
 
 class BuildAgentPreflightTest(unittest.TestCase):
     """A broken agent must not be reported as broken images.
