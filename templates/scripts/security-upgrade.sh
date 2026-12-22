@@ -11,21 +11,54 @@
 #      minimum for the release; a release with no fixed build fails
 #
 # Usage: security-upgrade.sh [--check-only]   (--check-only skips step 1)
+# Env:   SECURITY_UPGRADE_ATTEMPTS (3), SECURITY_UPGRADE_RETRY_DELAY (30 s)
+#
+# A mirror that times out once must not fail a whole image build (geoserver
+# in build #391), so step 1 is retried; when it still fails, the tail of the
+# package manager's own output goes to the build log to say why.
 set -u
+
+ATTEMPTS=${SECURITY_UPGRADE_ATTEMPTS:-3}
+RETRY_DELAY=${SECURITY_UPGRADE_RETRY_DELAY:-30}
+LOG=/tmp/security-upgrade.log
+
+# retry WHAT CMD...: runs CMD up to ATTEMPTS times, its output kept in $LOG.
+retry() {
+  what=$1
+  shift
+  n=1
+  while :; do
+    if "$@" >"$LOG" 2>&1; then
+      rm -f "$LOG"
+      return 0
+    fi
+    if [ "$n" -ge "$ATTEMPTS" ]; then
+      echo "security-upgrade: $what failed after $n attempt(s):" >&2
+      tail -n 10 "$LOG" | sed 's/^/  /' >&2
+      rm -f "$LOG"
+      return 1
+    fi
+    echo "security-upgrade: $what failed (attempt $n of $ATTEMPTS), retrying in ${RETRY_DELAY}s" >&2
+    n=$((n + 1))
+    sleep "$RETRY_DELAY"
+  done
+}
 
 # --- 1. upgrade ------------------------------------------------------------
 if [ "${1:-}" != "--check-only" ]; then
   if command -v apt-get >/dev/null 2>&1; then
-    apt-get update -q >/dev/null 2>&1 || { echo "security-upgrade: apt-get update failed" >&2; exit 1; }
-    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -q -o Dpkg::Options::=--force-confold >/dev/null ||
-      { echo "security-upgrade: apt-get upgrade failed" >&2; exit 1; }
+    # Error-Mode=any: without it an unreachable mirror is only a warning (exit 0)
+    # and the image ships without its upgrades, still reported OK.
+    retry "apt-get update" apt-get update -q -o Acquire::Retries=3 -o APT::Update::Error-Mode=any || exit 1
+    retry "apt-get upgrade" env DEBIAN_FRONTEND=noninteractive \
+      apt-get upgrade -y -q -o Acquire::Retries=3 -o Dpkg::Options::=--force-confold || exit 1
     rm -rf /var/lib/apt/lists/*
   elif command -v apk >/dev/null 2>&1; then
-    apk upgrade --no-cache -q >/dev/null || { echo "security-upgrade: apk upgrade failed" >&2; exit 1; }
+    retry "apk upgrade" apk upgrade --no-cache -q || exit 1
   elif command -v microdnf >/dev/null 2>&1; then
-    microdnf update -y >/dev/null 2>&1 || { echo "security-upgrade: microdnf update failed" >&2; exit 1; }
+    retry "microdnf update" microdnf update -y || exit 1
   elif command -v yum >/dev/null 2>&1; then
-    yum update -y -q >/dev/null 2>&1 || { echo "security-upgrade: yum update failed" >&2; exit 1; }
+    retry "yum update" yum update -y -q || exit 1
   fi
 fi
 

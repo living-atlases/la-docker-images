@@ -42,7 +42,9 @@ inconclusive=0
 run_once() {
   local image=$1 setup=$2
   shift 2
+  # This harness retries a case itself, so the script's own retries stay off.
   out=$(docker run --rm "${DOCKER_ARGS[@]}" --user root -v "$SCRIPT:/security-upgrade.sh:ro" \
+    -e SECURITY_UPGRADE_ATTEMPTS=1 \
     --entrypoint sh "$image" \
     -c "$setup true || exit $SETUP_FAILED; sh /security-upgrade.sh $*" 2>&1)
   rc=$?
@@ -101,6 +103,27 @@ case_ "focal has no fixed build" fail ubuntu:20.04 "$focal_any"
 case_ "alpine brotli-libs 1.2.0-r1 is caught" fail "$OLD_ALPINE" "" --check-only
 case_ "alpine brotli-libs 1.2.0-r1 is upgraded" pass "$OLD_ALPINE" ""
 case_ "no brotli installed is fine" pass debian:bookworm-slim "" --check-only
+
+# An outage (no network at all, so it needs none): the script retries, then
+# fails with the package manager's own error instead of hiding it (build #391).
+out=$(docker run --rm --network none --user root -v "$SCRIPT:/security-upgrade.sh:ro" \
+  -e SECURITY_UPGRADE_ATTEMPTS=2 -e SECURITY_UPGRADE_RETRY_DELAY=1 \
+  --entrypoint sh debian:bookworm-slim -c \
+  'echo "Acquire::http::Timeout \"5\";" > /etc/apt/apt.conf.d/99test-timeout; sh /security-upgrade.sh' 2>&1)
+rc=$?
+if [ $rc -eq 125 ]; then
+  echo "⚠️  INCONCLUSIVE: an outage is retried and explained (docker could not run the image)"
+  inconclusive=$((inconclusive + 1))
+elif [ $rc -ne 0 ] &&
+  echo "$out" | grep -q 'apt-get update failed (attempt 1 of 2), retrying' &&
+  echo "$out" | grep -q 'apt-get update failed after 2 attempt(s):' &&
+  echo "$out" | grep -Eq '^  .*(Failed to fetch|Temporary failure resolving|Could not resolve|Unable to connect)'; then
+  echo "✅ PASS: an outage is retried and explained: $(echo "$out" | grep -E '^  ' | tail -1)"
+else
+  echo "❌ FAIL: an outage is retried and explained (exit $rc)"
+  echo "$out" | tail -8 | sed 's/^/     /'
+  failures=$((failures + 1))
+fi
 
 if [ $failures -ne 0 ]; then
   echo "❌ $failures security-upgrade case(s) failed, $inconclusive inconclusive"
