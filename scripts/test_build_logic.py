@@ -503,6 +503,7 @@ class RuntimeSecurityUpgradeTest(unittest.TestCase):
         "templates/Dockerfile.maven.tmpl",
         "services/la-pipelines/Dockerfile",
         "services/la-airflow-overlay/Dockerfile",
+        "services/gbif2biocache/Dockerfile",
     )
 
     def test_each_runtime_stage_runs_the_upgrade(self):
@@ -1227,6 +1228,56 @@ class AirflowOverlayTest(unittest.TestCase):
         self.assertIn('"certifi>=2026.10.23"', text)
         # The base runs as airflow (uid 50000); pip and the services need it back.
         self.assertEqual([l for l in body if l.startswith("USER ")][-1], "USER ${RUN_USER}")
+
+
+class Gbif2biocacheTest(unittest.TestCase):
+    """gbif2biocache: a Python batch tool, built from one exact commit.
+
+    The VM install (the generator's role) and this image run the same tag, so the image
+    tag is the git tag without its v and `commit` is the commit that tag names.
+    """
+
+    ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+    def _entry(self):
+        text = (self.ROOT / "services-definition.yml").read_text()
+        self.assertIn("\n  gbif2biocache:\n", text)
+        return re.split(r"\n  \S", text.split("\n  gbif2biocache:\n", 1)[1], maxsplit=1)[0]
+
+    def test_entry(self):
+        block = self._entry()
+        for line in (
+            "build_method: derived",
+            "repository: https://github.com/living-atlases/gbif2biocache",
+            "run_user: gbif2biocache",
+            "java_version: none",
+        ):
+            with self.subTest(line=line):
+                self.assertRegex(block, r"(?m)^    " + re.escape(line) + r"\s*(#.*)?$")
+        # A full sha: the Dockerfile compares it with HEAD, and a short one never matches.
+        self.assertRegex(block, r"(?m)^    commit: [0-9a-f]{40}\s*$")
+        # A pinned Python, not a moving 3.12.
+        self.assertRegex(block, r"(?m)^    base_image: python:\d+\.\d+\.\d+-slim-\w+\s*$")
+        self.assertRegex(block, r"(?m)^    version: \d+\.\d+\.\d+\s*$")
+
+    def test_dockerfile(self):
+        text = (self.ROOT / "services/gbif2biocache/Dockerfile").read_text()
+        body = [l for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
+        froms = [l for l in body if l.startswith("FROM ")]
+        self.assertEqual(froms, ["FROM ${BASE_IMAGE} AS source", "FROM ${BASE_IMAGE}"])
+        # The checkout must be the pinned commit, not whatever a tag points to today.
+        self.assertIn('test "$(git -C /src rev-parse HEAD)" = "${COMMIT}"', text)
+        # Every Python package pinned, the build backend's included.
+        for pin in ('"duckdb==', '"fastavro==', '"pillow==', '"hatchling=='):
+            with self.subTest(pin=pin):
+                self.assertIn(pin, text)
+        self.assertIn("PIP_CONSTRAINT=", text)
+        # No download at run time: the spatial extension is installed as the run user.
+        self.assertLess(text.index("USER ${RUN_USER}"), text.index("INSTALL spatial"))
+        # The work folder holds exact coordinates of sensitive records.
+        self.assertIn("-m 0700 /data/gbif2biocache", text)
+        self.assertEqual([l for l in body if l.startswith("USER ")][-1], "USER ${RUN_USER}")
+        self.assertNotRegex(text, r"(?m)^EXPOSE ")
 
 
 class DepsCveAcceptedFileTest(unittest.TestCase):

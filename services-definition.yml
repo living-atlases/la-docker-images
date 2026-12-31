@@ -341,6 +341,20 @@ services:
     run_user: airflow
     version: 2.10.3-1
     java_version: none
+  gbif2biocache:
+    name: gbif2biocache
+    description: GBIF Parquet exports to biocache Solr documents, without la-pipelines
+    build_method: derived
+    # Custom services/gbif2biocache/Dockerfile: the code at `commit` on a pinned Python, plus
+    # the derived steps. A batch tool: no port, each step is a `docker run --rm`.
+    repository: https://github.com/living-atlases/gbif2biocache
+    base_image: python:3.12.16-slim-trixie
+    run_user: gbif2biocache
+    # The image tag is the git tag without its v; `commit` is the commit that tag names, in
+    # full (the Dockerfile refuses any other).
+    version: 0.2.0
+    commit: f11e464f4d2cd1ab1682bb529f0933dbb9e1e093
+    java_version: none
   geoserver:
     name: geoserver
     description: Official OSGeo GeoServer with the distro's security updates
