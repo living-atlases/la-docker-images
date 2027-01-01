@@ -52,6 +52,27 @@ RUN pip install --no-cache-dir \
       "boto3>=1.34" \
       "certifi>=2026.10.23"
 
+# Providers the base ships and no DAG imports (pipelines-airflow's DAGs use amazon, slack
+# and core operators only), removed with the libraries only they pull in: each carried a
+# critical or KEV finding the library CVE gate stops on (build #395, 2027-01-01) and that
+# has no fix on Airflow 2.10. ssh/sftp: CVE-2026-94134, fixed in 7.0.0, which needs
+# Airflow >= 2.11. pyarrow 16.1.0: CVE-2026-111497 (KEV), fixed in 26.0.1, which needs
+# NumPy 2 (the base's pandas is built against 1.26); only google, snowflake, pandas-gbq
+# and db-dtypes require it. snowflake: the connector and snowpark findings go with it.
+# `pip check` keeps a removal that breaks a remaining package from building.
+RUN pip uninstall -y \
+      apache-airflow-providers-sftp \
+      apache-airflow-providers-ssh \
+      apache-airflow-providers-google \
+      pandas-gbq \
+      db-dtypes \
+      apache-airflow-providers-snowflake \
+      snowflake-snowpark-python \
+      snowflake-sqlalchemy \
+      snowflake-connector-python \
+      pyarrow \
+ && pip check
+
 # CA roots distrusted after a compromise (eMudhra, 2026-10-17). This container is a TLS
 # client: the DAGs fetch from outside. After pip: the script also checks the certifi
 # bundles, and the base's certifi still carries those roots until the upgrade above.

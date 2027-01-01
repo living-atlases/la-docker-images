@@ -1209,7 +1209,7 @@ class AirflowOverlayTest(unittest.TestCase):
             "build_method: derived",
             "base_image: apache/airflow:2.10.3-python3.11",
             "run_user: airflow",
-            "version: 2.10.3-1",
+            "version: 2.10.3-2",
             "java_version: none",
         ):
             with self.subTest(line=line):
