@@ -1278,6 +1278,8 @@ class Gbif2biocacheTest(unittest.TestCase):
         self.assertIn("-m 0700 /data/gbif2biocache", text)
         self.assertEqual([l for l in body if l.startswith("USER ")][-1], "USER ${RUN_USER}")
         self.assertNotRegex(text, r"(?m)^EXPOSE ")
+        # convert-all.py starts each convert as /usr/bin/time -f ...
+        self.assertRegex(text, r"apt-get install -y --no-install-recommends time\b")
 
 
 class DepsCveAcceptedFileTest(unittest.TestCase):

@@ -44,6 +44,12 @@ ARG CACHE_BYPASS=0
 COPY scripts/security-upgrade.sh /usr/local/bin/security-upgrade.sh
 RUN echo "cache bypass: ${CACHE_BYPASS}" && sh /usr/local/bin/security-upgrade.sh
 
+# convert-all.py runs each convert under GNU time (/usr/bin/time -f) for its time and memory:
+# without it every resource fails before it starts.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends time \
+ && rm -rf /var/lib/apt/lists/*
+
 # A fixed uid, so a host folder can be given to it before the first run.
 RUN groupadd --gid 1000 ${RUN_USER} \
  && useradd --uid 1000 --gid 1000 --create-home --shell /usr/sbin/nologin ${RUN_USER} \
