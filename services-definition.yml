@@ -353,7 +353,7 @@ services:
     # The image tag is the git tag without its v; `commit` is the commit that tag names, in
     # full (the Dockerfile refuses any other).
     version: 0.2.0
-    commit: f11e464f4d2cd1ab1682bb529f0933dbb9e1e093
+    commit: 55446ef201fc780a8973996b1680c6a859a7b9fd
     java_version: none
   geoserver:
     name: geoserver
